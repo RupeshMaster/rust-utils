@@ -1,13 +1,12 @@
 [package]
-name = "v06-lock"
+name = "rsutil-lock"
 version = "0.1.0"
 description = "Cross-process advisory file locks with bounded acquisition waits"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-lock"
+documentation = "https://docs.rs/rsutil-lock"
 readme = "README.md"
 keywords = ["locking","concurrency","ipc","file-lock"]
 categories = ["os","filesystem"]
