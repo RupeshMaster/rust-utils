@@ -46,7 +46,7 @@ To run the Linux integration test locally:
 
 ~~~bash
 sudo apt-get install xvfb xclip
-RUST_UTILS_CLIPBOARD_INTEGRATION=1 xvfb-run -a cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+RUST_UTILS_CLIPBOARD_INTEGRATION=1 xvfb-run -a cargo test -p rsutil-clip --test clipboard_roundtrip -- --nocapture
 ~~~
 
 On macOS or Windows, set `RUST_UTILS_CLIPBOARD_INTEGRATION=1` and run the same Cargo test target from an interactive desktop session.
