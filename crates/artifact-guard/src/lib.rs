@@ -238,10 +238,11 @@ mod tests {
         ];
 
         assert_eq!(sha256_bytes(b"abc"), expected);
-        assert_eq!(
-            sha256_hex(b"abc"),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        );
+        let expected_hex: String = expected
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        assert_eq!(sha256_hex(b"abc"), expected_hex);
         verify_sha256(b"abc", &expected).expect("matching digest");
         verify_sha256_hex(b"abc", &sha256_hex(b"abc")).expect("matching hex digest");
         assert!(matches!(
