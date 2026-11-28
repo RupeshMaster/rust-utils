@@ -11,17 +11,17 @@ import subprocess  # nosec B404 - fixed Cargo metadata invocation, no shell
 import sys
 
 PACKAGES = {
-    "artifact": "v06-artifact",
-    "bytes": "v06-bytes",
-    "runner": "v06-runner",
-    "config": "v06-config",
-    "clip": "v06-clip",
-    "fs": "v06-fs",
-    "lock": "v06-lock",
-    "redact": "v06-redact",
-    "retry": "v06-retry",
-    "shutdown": "v06-shutdown",
-    "system": "v06-system",
+    "artifact": "rsutil-artifact",
+    "bytes": "rsutil-bytes",
+    "runner": "rsutil-runner",
+    "config": "rsutil-config",
+    "clip": "rsutil-clip",
+    "fs": "rsutil-fs",
+    "lock": "rsutil-lock",
+    "redact": "rsutil-redact",
+    "retry": "rsutil-retry",
+    "shutdown": "rsutil-shutdown",
+    "system": "rsutil-system",
 }
 TAG_PATTERN = re.compile(
     r"rsutil-(?P<crate>artifact|bytes|runner|config|clip|fs|lock|redact|retry|shutdown|system)-v"
