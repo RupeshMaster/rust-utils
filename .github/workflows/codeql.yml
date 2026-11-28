@@ -4,19 +4,19 @@ on:
   push:
     branches: [main]
     paths:
-      - "crates/**/*.rs"
-      - "crates/**/Cargo.toml"
+      - ".github/workflows/**"
+      - "**/*.py"
   pull_request:
     branches: [main]
     paths:
-      - "crates/**/*.rs"
-      - "crates/**/Cargo.toml"
+      - ".github/workflows/**"
+      - "**/*.py"
   workflow_dispatch:
 
 permissions:
   contents: read
-  security-events: write
   actions: read
+  security-events: write
 
 concurrency:
   group: codeql-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -24,9 +24,15 @@ concurrency:
 
 jobs:
   analyze:
-    name: Analyze Rust
+    name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+          - language: python
     permissions:
       actions: read
       contents: read
@@ -38,10 +44,10 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
-          languages: rust
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v4
+          languages: ${{ matrix.language }}
+          build-mode: none
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
