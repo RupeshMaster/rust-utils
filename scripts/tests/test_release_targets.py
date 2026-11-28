@@ -49,7 +49,7 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         )
         self.assertEqual(
             [target["name"] for target in targets],
-            ["v06-bytes", "v06-clip"],
+            ["rsutil-bytes", "rsutil-clip"],
         )
         self.assertEqual(
             [target["tag"] for target in targets],
@@ -76,13 +76,13 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         )
         self.assertEqual(
             targets,
-            [{"name": "v06-bytes", "version": "0.1.0", "tag": "rsutil-bytes-v0.1.0"}],
+            [{"name": "rsutil-bytes", "version": "0.1.0", "tag": "rsutil-bytes-v0.1.0"}],
         )
 
     def test_legacy_personal_prefix_is_rejected(self) -> None:
         with self.assertRaisesRegex(ValueError, "invalid or unknown"):
             select_release_targets.select_targets(
-                {"EVENT_NAME": "push", "REF_NAME": "v06-bytes-v0.1.0"},
+                {"EVENT_NAME": "push", "REF_NAME": "rsutil-bytes-v0.1.0"},
                 METADATA,
             )
 
