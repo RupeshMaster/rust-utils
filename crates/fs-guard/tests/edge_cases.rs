@@ -8,7 +8,10 @@ fn bounded_read_accepts_exact_limit_and_empty_files() {
     let path = directory.path().join("payload");
     fs::write(&path, b"1234").expect("write fixture");
     assert_eq!(read_file_bounded(&path, 4).unwrap(), b"1234");
-    assert!(matches!(read_file_bounded(&path, 3), Err(Error::TooLarge { maximum: 3 })));
+    assert!(matches!(
+        read_file_bounded(&path, 3),
+        Err(Error::TooLarge { maximum: 3 })
+    ));
 
     fs::write(&path, []).expect("empty fixture");
     assert_eq!(read_file_bounded(&path, 0).unwrap(), b"");
