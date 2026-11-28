@@ -1,13 +1,12 @@
 [package]
-name = "v06-fs"
+name = "rsutil-fs"
 version = "0.1.0"
 description = "Atomic file replacement, bounded reads, and safe relative-path validation"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-fs"
+documentation = "https://docs.rs/rsutil-fs"
 readme = "README.md"
 keywords = ["filesystem","atomic","paths","security"]
 categories = ["filesystem","os"]
