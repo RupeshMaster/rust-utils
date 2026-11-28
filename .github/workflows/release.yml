@@ -15,57 +15,57 @@ on:
         default: selected
         required: true
       release_artifact:
-        description: "v06-artifact"
+        description: "rsutil-artifact"
         type: boolean
         default: false
         required: false
       release_bytes:
-        description: "v06-bytes"
+        description: "rsutil-bytes"
         type: boolean
         default: false
         required: false
       release_runner:
-        description: "v06-runner"
+        description: "rsutil-runner"
         type: boolean
         default: false
         required: false
       release_config:
-        description: "v06-config"
+        description: "rsutil-config"
         type: boolean
         default: false
         required: false
       release_clip:
-        description: "v06-clip"
+        description: "rsutil-clip"
         type: boolean
         default: false
         required: false
       release_fs:
-        description: "v06-fs"
+        description: "rsutil-fs"
         type: boolean
         default: false
         required: false
       release_lock:
-        description: "v06-lock"
+        description: "rsutil-lock"
         type: boolean
         default: false
         required: false
       release_redact:
-        description: "v06-redact"
+        description: "rsutil-redact"
         type: boolean
         default: false
         required: false
       release_retry:
-        description: "v06-retry"
+        description: "rsutil-retry"
         type: boolean
         default: false
         required: false
       release_shutdown:
-        description: "v06-shutdown"
+        description: "rsutil-shutdown"
         type: boolean
         default: false
         required: false
       release_system:
-        description: "v06-system"
+        description: "rsutil-system"
         type: boolean
         default: false
         required: false
