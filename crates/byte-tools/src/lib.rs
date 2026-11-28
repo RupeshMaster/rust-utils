@@ -55,6 +55,25 @@ impl<'a> ByteReader<'a> {
         self.remaining() == 0
     }
 
+    /// Return the next exact number of bytes without advancing the cursor.
+    pub fn peek_bytes(&self, length: usize) -> Result<&'a [u8], ReadError> {
+        let remaining = self.remaining();
+        if length > remaining {
+            return Err(ReadError::UnexpectedEof {
+                needed: length,
+                remaining,
+            });
+        }
+
+        let end = self.position + length;
+        Ok(&self.bytes[self.position..end])
+    }
+
+    /// Advance the cursor by an exact number of bytes.
+    pub fn skip(&mut self, length: usize) -> Result<(), ReadError> {
+        self.read_bytes(length).map(|_| ())
+    }
+
     /// Read an exact number of bytes and advance the cursor.
     ///
     /// On failure, the cursor position is unchanged.
@@ -81,9 +100,14 @@ impl<'a> ByteReader<'a> {
         Ok(output)
     }
 
-    /// Read one byte.
+    /// Read one unsigned byte.
     pub fn read_u8(&mut self) -> Result<u8, ReadError> {
         Ok(self.read_array::<1>()?[0])
+    }
+
+    /// Read one signed byte.
+    pub fn read_i8(&mut self) -> Result<i8, ReadError> {
+        Ok(i8::from_ne_bytes(self.read_array()?))
     }
 
     /// Read an unsigned 16-bit little-endian integer.
@@ -96,6 +120,16 @@ impl<'a> ByteReader<'a> {
         Ok(u16::from_be_bytes(self.read_array()?))
     }
 
+    /// Read a signed 16-bit little-endian integer.
+    pub fn read_i16_le(&mut self) -> Result<i16, ReadError> {
+        Ok(i16::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read a signed 16-bit big-endian integer.
+    pub fn read_i16_be(&mut self) -> Result<i16, ReadError> {
+        Ok(i16::from_be_bytes(self.read_array()?))
+    }
+
     /// Read an unsigned 32-bit little-endian integer.
     pub fn read_u32_le(&mut self) -> Result<u32, ReadError> {
         Ok(u32::from_le_bytes(self.read_array()?))
@@ -106,6 +140,16 @@ impl<'a> ByteReader<'a> {
         Ok(u32::from_be_bytes(self.read_array()?))
     }
 
+    /// Read a signed 32-bit little-endian integer.
+    pub fn read_i32_le(&mut self) -> Result<i32, ReadError> {
+        Ok(i32::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read a signed 32-bit big-endian integer.
+    pub fn read_i32_be(&mut self) -> Result<i32, ReadError> {
+        Ok(i32::from_be_bytes(self.read_array()?))
+    }
+
     /// Read an unsigned 64-bit little-endian integer.
     pub fn read_u64_le(&mut self) -> Result<u64, ReadError> {
         Ok(u64::from_le_bytes(self.read_array()?))
@@ -114,6 +158,36 @@ impl<'a> ByteReader<'a> {
     /// Read an unsigned 64-bit big-endian integer.
     pub fn read_u64_be(&mut self) -> Result<u64, ReadError> {
         Ok(u64::from_be_bytes(self.read_array()?))
+    }
+
+    /// Read a signed 64-bit little-endian integer.
+    pub fn read_i64_le(&mut self) -> Result<i64, ReadError> {
+        Ok(i64::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read a signed 64-bit big-endian integer.
+    pub fn read_i64_be(&mut self) -> Result<i64, ReadError> {
+        Ok(i64::from_be_bytes(self.read_array()?))
+    }
+
+    /// Read an IEEE-754 32-bit float encoded in little-endian byte order.
+    pub fn read_f32_le(&mut self) -> Result<f32, ReadError> {
+        Ok(f32::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read an IEEE-754 32-bit float encoded in big-endian byte order.
+    pub fn read_f32_be(&mut self) -> Result<f32, ReadError> {
+        Ok(f32::from_be_bytes(self.read_array()?))
+    }
+
+    /// Read an IEEE-754 64-bit float encoded in little-endian byte order.
+    pub fn read_f64_le(&mut self) -> Result<f64, ReadError> {
+        Ok(f64::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read an IEEE-754 64-bit float encoded in big-endian byte order.
+    pub fn read_f64_be(&mut self) -> Result<f64, ReadError> {
+        Ok(f64::from_be_bytes(self.read_array()?))
     }
 }
 
@@ -157,6 +231,31 @@ mod tests {
         assert_eq!(reader.read_u16_le(), Ok(0x1234));
         assert_eq!(reader.read_u16_be(), Ok(0x1234));
         assert!(reader.is_empty());
+    }
+
+    #[test]
+    fn reads_signed_and_floating_point_values() {
+        let mut reader = ByteReader::new(&[
+            0xff, 0x80, 0x00, 0x3f, 0x80, 0x00, 0x00,
+            0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ]);
+
+        assert_eq!(reader.read_i8(), Ok(-1));
+        assert_eq!(reader.read_i16_be(), Ok(i16::MIN));
+        assert_eq!(reader.read_f32_be(), Ok(1.0));
+        assert_eq!(reader.read_f64_be(), Ok(1.0));
+    }
+
+    #[test]
+    fn peek_and_skip_preserve_bounded_cursor_semantics() {
+        let mut reader = ByteReader::new(&[1, 2, 3, 4]);
+        assert_eq!(reader.peek_bytes(2), Ok(&[1, 2][..]));
+        assert_eq!(reader.position(), 0);
+        reader.skip(2).expect("skip two bytes");
+        assert_eq!(reader.position(), 2);
+        assert_eq!(reader.read_u16_be(), Ok(0x0304));
+        assert!(reader.is_empty());
+        assert!(reader.peek_bytes(1).is_err());
     }
 
     #[test]
