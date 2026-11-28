@@ -1,4 +1,4 @@
-# v06-fs
+# rsutil-fs
 
 Filesystem helpers for bounded reads, atomic file replacement, and rejecting unsafe relative paths.
 
@@ -6,13 +6,13 @@ Filesystem helpers for bounded reads, atomic file replacement, and rejecting uns
 
 ~~~toml
 [dependencies]
-v06-fs = "0.1.0"
+rsutil-fs = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-use v06_fs::{atomic_write, read_file_bounded, validate_archive_entry};
+use rsutil_fs::{atomic_write, read_file_bounded, validate_archive_entry};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     atomic_write("settings.json", br#"{"enabled":true}"#)?;
