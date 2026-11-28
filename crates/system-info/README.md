@@ -1,4 +1,4 @@
-# v06-system
+# rsutil-system
 
 A compact snapshot of operating-system, host, CPU, and memory information.
 
@@ -6,13 +6,13 @@ A compact snapshot of operating-system, host, CPU, and memory information.
 
 ~~~toml
 [dependencies]
-v06-system = "0.1.0"
+rsutil-system = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-let info = v06_system::snapshot();
+let info = rsutil_system::snapshot();
 println!(
     "{} on {} ({} logical CPUs)",
     info.os_name.as_deref().unwrap_or("unknown OS"),
