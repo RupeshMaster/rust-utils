@@ -133,7 +133,7 @@ jobs:
   clipboard:
     name: Clipboard integration (${{ matrix.os }})
     needs: [rust-clippy]
-    runs-on: ${ matrix.os }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
