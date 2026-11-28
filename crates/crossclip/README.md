@@ -1,4 +1,4 @@
-# v06-clip
+# rsutil-clip
 
 Cross-platform text clipboard access behind a small, synchronous API.
 
@@ -6,15 +6,15 @@ Cross-platform text clipboard access behind a small, synchronous API.
 
 ~~~toml
 [dependencies]
-v06-clip = "0.1.0"
+rsutil-clip = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-use v06_clip::Clipboard;
+use rsutil_clip::Clipboard;
 
-fn main() -> Result<(), v06_clip::Error> {
+fn main() -> Result<(), rsutil_clip::Error> {
     let mut clipboard = Clipboard::new()?;
     clipboard.set_text("Hello, Rust!")?;
     let text = clipboard.get_text()?;
