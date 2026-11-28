@@ -13,15 +13,14 @@ EXPECTED_REPOSITORY = "https://github.com/Vider06/rust-utils"
 
 
 def normalized_repository(value: str | None) -> str | None:
-    if not value:
+    if not value is not None:
         return None
     return value.removesuffix(".git").rstrip("/")
 
 
-def registry_state(package: str) -> tuple[bool, bool]:
-    url = f"https://crates.io/api/v1/crates/{package}"
+def registry_state(package: str, version: str) -> tuple[bool, bool]:
     request = urllib.request.Request(
-        url,
+        f"https://crates.io/api/v1/crates/{package}",
         headers={"User-Agent": "rust-utils-release-check/1.0"},
     )
     try:
@@ -42,16 +41,15 @@ def registry_state(package: str) -> tuple[bool, bool]:
         )
 
     versions = payload.get("versions") or []
-    return True, any(version.get("num") == version_arg for version in versions)
+    return True, any(item.get("num") == version for item in versions)
 
 
 def main() -> int:
-    global version_arg
     if len(sys.argv) != 3:
         raise SystemExit("usage: check-publication.py <package> <version>")
 
-    package, version_arg = sys.argv[1:]
-    registered, version_exists = registry_state(package)
+    package, version = sys.argv[1:]
+    registered, version_exists = registry_state(package, version)
     needs_publish = not version_exists
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
@@ -59,9 +57,9 @@ def main() -> int:
             handle.write(f"needs_publish={'true' if needs_publish else 'false'}\n")
 
     if version_exists:
-        print(f"{package} {version_arg} already exists on crates.io; publication will be skipped.")
+        print(f"{package} {version} already exists on crates.io; publication will be skipped.")
     elif registered:
-        print(f"{package} exists under the expected repository; version {version_arg} needs publication.")
+        print(f"{package} exists under the expected repository; version {version} needs publication.")
     else:
         print(f"{package} is not registered; first publication is required.")
     return 0

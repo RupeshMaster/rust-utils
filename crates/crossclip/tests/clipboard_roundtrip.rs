@@ -1,7 +1,7 @@
 #![cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 
 use std::io::Write;
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -33,21 +33,24 @@ fn copies_and_pastes_with_an_independent_native_client() {
     );
 
     let external_text = format!("copied-by-native-client-{}", std::process::id());
-    write_external_clipboard(&external_text);
+    let mut external_writer = start_external_clipboard_writer(&external_text);
 
     let deadline = Instant::now() + Duration::from_secs(8);
     loop {
         if let Ok(value) = clipboard.get_text() {
             if value == external_text {
+                let status = external_writer.wait().expect("wait for native clipboard writer");
+                assert!(status.success(), "native clipboard writer exited with {status}");
                 assert_eq!(value, external_text);
                 return;
             }
         }
 
-        assert!(
-            Instant::now() < deadline,
-            "Rust could not paste text written by the independent native clipboard client"
-        );
+        if Instant::now() >= deadline {
+            let _ = external_writer.kill();
+            let _ = external_writer.wait();
+            panic!("Rust could not paste text written by the independent native clipboard client");
+        }
         thread::sleep(Duration::from_millis(20));
     }
 }
@@ -81,7 +84,7 @@ fn read_external_clipboard() -> Output {
 }
 
 #[cfg(target_os = "linux")]
-fn write_external_clipboard(value: &str) {
+fn start_external_clipboard_writer(value: &str) -> Child {
     let mut child = Command::new("xclip")
         .args(["-quiet", "-loops", "1", "-selection", "clipboard", "-i"])
         .stdin(Stdio::piped())
@@ -95,12 +98,11 @@ fn write_external_clipboard(value: &str) {
         .write_all(value.as_bytes())
         .expect("send text to xclip");
 
-    let status = child.wait().expect("wait for xclip writer");
-    assert!(status.success(), "xclip writer exited with {status}");
+    child
 }
 
 #[cfg(target_os = "macos")]
-fn write_external_clipboard(value: &str) {
+fn start_external_clipboard_writer(value: &str) -> Child {
     let mut child = Command::new("pbcopy")
         .stdin(Stdio::piped())
         .spawn()
@@ -113,12 +115,11 @@ fn write_external_clipboard(value: &str) {
         .write_all(value.as_bytes())
         .expect("send text to pbcopy");
 
-    let status = child.wait().expect("wait for pbcopy writer");
-    assert!(status.success(), "pbcopy writer exited with {status}");
+    child
 }
 
 #[cfg(target_os = "windows")]
-fn write_external_clipboard(value: &str) {
+fn start_external_clipboard_writer(value: &str) -> Child {
     let mut child = Command::new("clip.exe")
         .stdin(Stdio::piped())
         .spawn()
@@ -131,6 +132,5 @@ fn write_external_clipboard(value: &str) {
         .write_all(value.as_bytes())
         .expect("send text to clip.exe");
 
-    let status = child.wait().expect("wait for clip.exe writer");
-    assert!(status.success(), "clip.exe writer exited with {status}");
+    child
 }
