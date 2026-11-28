@@ -2,7 +2,7 @@
 
 ## Toolchain
 
-Install stable Rust with rustup. The repository's rust-toolchain.toml selects the stable channel and the rustfmt and Clippy components.
+The workspace uses Rust 1.95 or newer, edition 2024, and the stable rustfmt and Clippy components. Install stable Rust with rustup.
 
 ~~~bash
 rustup show
@@ -20,18 +20,18 @@ cargo metadata --no-deps --format-version 1
 
 ## Validation
 
-When at least one crate is present, run:
+Run the complete local quality gates:
 
 ~~~bash
 cargo fmt --all -- --check
 cargo test --workspace --all-targets
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo doc --workspace --no-deps --all-features
 ~~~
 
-The CI helper scripts/ci/check-rust-workspace.py performs these checks and intentionally handles the initial empty workspace.
+The CI helper `scripts/ci/check-rust-workspace.py` first validates the expected package inventory using Cargo metadata, then runs the four commands above. GitHub Actions executes these gates on Ubuntu, Windows, and macOS. Markdown and workflow syntax are checked in separate jobs.
 
-For Markdown and workflow changes, CI also runs Markdown linting and actionlint.
+Clipboard operations are not exercised by tests because hosted CI generally has no interactive desktop session. The clipboard crate is compiled on all three operating systems; runtime behavior should be tested in a real desktop session on each supported backend.
 
 ## Adding dependencies
 

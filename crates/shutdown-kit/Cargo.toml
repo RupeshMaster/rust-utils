@@ -1,0 +1,16 @@
+[package]
+name = "shutdown-kit"
+version = "0.1.0"
+description = "Cooperative graceful-shutdown signalling for Rust applications"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["shutdown", "signals", "lifecycle", "threads"]
+categories = ["concurrency", "os"]
+
+[lints]
+workspace = true
+
+[dependencies]

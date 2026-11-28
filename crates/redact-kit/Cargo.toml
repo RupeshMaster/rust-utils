@@ -1,0 +1,16 @@
+[package]
+name = "redact-kit"
+version = "0.1.0"
+description = "Redaction of registered secrets and debug-safe secret wrappers"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["redaction", "secrets", "logging", "security"]
+categories = ["text-processing", "development-tools"]
+
+[lints]
+workspace = true
+
+[dependencies]

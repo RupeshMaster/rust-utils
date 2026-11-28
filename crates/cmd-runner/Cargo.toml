@@ -1,0 +1,16 @@
+[package]
+name = "cmd-runner"
+version = "0.1.0"
+description = "Controlled child-process execution with timeouts and bounded output"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["process", "command", "timeout", "output"]
+categories = ["command-line-utilities", "os"]
+
+[lints]
+workspace = true
+
+[dependencies]

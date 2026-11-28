@@ -1,8 +1,28 @@
 [workspace]
 resolver = "3"
-members = []
+members = [
+    "crates/artifact-guard",
+    "crates/byte-tools",
+    "crates/cmd-runner",
+    "crates/config-tools",
+    "crates/crossclip",
+    "crates/fs-guard",
+    "crates/process-lock",
+    "crates/redact-kit",
+    "crates/retry-kit",
+    "crates/shutdown-kit",
+    "crates/system-info",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+repository = "https://github.com/Vider06/rust-utils"
 
 [workspace.metadata.rust-utils]
-repository = "https://github.com/Vider06/rust-utils"
 description = "Focused, reusable Rust utility crates"
 license = "Apache-2.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

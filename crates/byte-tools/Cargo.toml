@@ -1,0 +1,16 @@
+[package]
+name = "byte-tools"
+version = "0.1.0"
+description = "Bounded binary readers and human-readable byte formatting"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["binary", "bytes", "parsing", "formatting"]
+categories = ["encoding", "data-structures"]
+
+[lints]
+workspace = true
+
+[dependencies]

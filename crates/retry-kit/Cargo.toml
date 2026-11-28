@@ -1,0 +1,17 @@
+[package]
+name = "retry-kit"
+version = "0.1.0"
+description = "Retry policies with backoff, jitter, and monotonic deadlines"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["retry", "backoff", "reliability", "deadline"]
+categories = ["algorithms", "development-tools"]
+
+[lints]
+workspace = true
+
+[dependencies]
+fastrand = "2.3.0"

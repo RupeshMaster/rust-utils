@@ -1,0 +1,16 @@
+[package]
+name = "config-tools"
+version = "0.1.0"
+description = "Environment parsing and configuration validation helpers"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["configuration", "environment", "validation", "settings"]
+categories = ["config", "development-tools"]
+
+[lints]
+workspace = true
+
+[dependencies]

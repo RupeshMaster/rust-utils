@@ -1,0 +1,17 @@
+[package]
+name = "fs-guard"
+version = "0.1.0"
+description = "Atomic writes, bounded reads, and safe filesystem path validation"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["filesystem", "atomic", "paths", "security"]
+categories = ["filesystem", "os"]
+
+[lints]
+workspace = true
+
+[dependencies]
+tempfile = "3.23.0"
