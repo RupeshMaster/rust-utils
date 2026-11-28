@@ -14,9 +14,10 @@ Describe public API, MSRV, platform, and dependency impact. Write "None" when no
 
 ## Validation
 
-List the checks actually run and their results.
+List only checks actually run and their results. Do not mark unexecuted checks as passing.
 
 ## Documentation
 
-- [ ] Documentation updated where needed.
-- [ ] Changelog updated when user-visible behavior changed.
+- [ ] Updated the affected crate README with the exact public API, usage, errors/recovery, and limitations.
+- [ ] Updated workspace Markdown where relevant.
+- [ ] Updated the changelog for user-visible changes.
