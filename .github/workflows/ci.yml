@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${ github.workflow }-${ github.event.pull_request.number || github.ref }
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -65,9 +65,9 @@ jobs:
         run: python3 scripts/ci/check-rust-workspace.py clippy
 
   rust-test:
-    name: Rust tests (${ matrix.os })
+    name: Rust tests (${{ matrix.os }})
     needs: [rust-clippy]
-    runs-on: ${ matrix.os }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -131,7 +131,7 @@ jobs:
         run: python3 scripts/ci/check-rust-workspace.py docs
 
   clipboard:
-    name: Clipboard integration (${ matrix.os })
+    name: Clipboard integration (${{ matrix.os }})
     needs: [rust-clippy]
     runs-on: ${ matrix.os }
     timeout-minutes: 20
