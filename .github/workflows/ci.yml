@@ -54,6 +54,8 @@ jobs:
           toolchain: stable
 
       - name: Install cargo-deny
+        env:
+          RUSTFLAGS: ""
         run: cargo install cargo-deny --version 0.18.4 --locked
 
       - name: Resolve the complete dependency graph
