@@ -46,8 +46,6 @@ jobs:
                 exit 1
               fi
               ;;
-              esac
-              ;;
             *)
               echo "::error::Unsupported release event: $EVENT_NAME."
               exit 1
