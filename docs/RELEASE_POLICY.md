@@ -22,16 +22,21 @@ v06-bytes-v0.1.0
 v06-clip-v0.1.0
 ~~~
 
-The release workflow checks that the package is in the workspace and that the tag version exactly matches its Cargo.toml. It then tests, lints, builds documentation, inspects the package, performs cargo publish --dry-run, publishes only that crate, and creates the matching GitHub Release.
+The release workflow verifies the package and exact version from Cargo metadata, runs tests, Clippy, rustdoc, package inspection and `cargo publish --dry-run`, then publishes only the selected crate and creates its matching GitHub Release.
+
+The publish step checks crates.io immediately before publishing. If that exact version is already present under this repository, it skips the duplicate upload and continues to the GitHub Release. This makes reruns safe when crates.io publication succeeded but a later GitHub Release step failed. Registry lookup failures or repository metadata mismatches fail closed.
 
 ## First publication bootstrap
 
 1. Create a crates.io account by signing in with GitHub and verify the account email.
-2. Generate a crates.io API token with the publish-new permission. This is sufficient for the initial publication of new package names.
-3. Add it to the GitHub repository as an Actions secret named CRATES_IO_API_TOKEN. Never commit the token or paste it into chat.
-4. Push one matching version tag per crate. The workflow uses the API token for the initial publication.
+2. Generate a crates.io API token with the `publish-new` permission.
+3. Add it to the GitHub repository as an Actions secret named `CRATES_IO_API_TOKEN`. Never commit the token or paste it into chat.
+4. Create the GitHub Actions environment named `release`.
+5. Push one matching version tag per crate only after the release branch is merged and all checks are green.
 
-The workflow supports this bootstrap token only to allow first publication. A crate cannot configure Trusted Publishing until it exists on crates.io.
+The workflow uses the API token only for first publication. A crate cannot configure Trusted Publishing until it exists on crates.io.
+
+Before the first tag, run the **Crate registry preflight** workflow from the Actions tab. It checks all eleven package names against the live crates.io registry and runs the packageability gates. Name availability is time-sensitive and is not reserved by this check.
 
 ## Trusted Publishing
 
@@ -43,9 +48,9 @@ After the first publication of each crate, open that crate's crates.io Settings 
 - Workflow: release.yml
 - Environment: release
 
-Repeat this for every crate. Once all eleven crates are configured, delete the CRATES_IO_API_TOKEN repository secret. Subsequent tags will authenticate with a short-lived OIDC token from crates-io-auth-action instead of a stored API token.
+Repeat this for every crate. Once all eleven crates are configured, delete the `CRATES_IO_API_TOKEN` repository secret. Subsequent tags authenticate with a short-lived OIDC token from `rust-lang/crates-io-auth-action` instead of a stored API token.
 
-The GitHub Actions environment named release must exist. Configure deployment-tag restrictions for v06-* if desired. Keep release permissions limited to contents: write and id-token: write.
+The GitHub Actions environment named `release` must exist. Configure deployment-tag restrictions for `v06-*` if desired. Keep release permissions limited to `contents: write` and `id-token: write`.
 
 ## Semantic versioning
 
@@ -62,12 +67,13 @@ Before 1.0.0, APIs may evolve more freely, but breaking changes must still be do
 Before pushing a release tag:
 
 1. Review the public API and compatibility impact.
-2. Confirm the package name is available and the crate owner account is ready.
-3. Run formatting, tests, Clippy, rustdoc, and cargo package --dry-run.
+2. Run the registry preflight and confirm every intended name is available.
+3. Run formatting, tests, Clippy, rustdoc, and `cargo package --dry-run`.
 4. Review dependencies, licenses, and security advisories.
 5. Update only the intended crate's version and release notes.
 6. Verify README links and docs.rs metadata.
 7. Confirm the tag matches the exact package version.
-8. Obtain explicit maintainer approval for publication.
+8. Ensure first-publication authentication or Trusted Publishing is configured.
+9. Obtain explicit maintainer approval for publication.
 
 No release tag should be pushed until the package's first-publication authentication path is ready.

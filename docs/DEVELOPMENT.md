@@ -27,13 +27,31 @@ cargo fmt --all -- --check
 cargo test --workspace --all-targets --all-features
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo doc --workspace --no-deps --all-features
+python scripts/ci/check-rust-workspace.py
 ~~~
 
-The CI helper scripts/ci/check-rust-workspace.py validates the exact package inventory, tests every package separately, and runs cargo package --dry-run for every package. GitHub Actions executes these gates on Ubuntu, Windows, and macOS.
+The CI helper validates the exact package inventory, tests each crate independently, and runs `cargo package --dry-run` for every package. The Rust quality matrix executes on Linux, Windows, and macOS.
 
-The clipboard job installs Xvfb and xclip, starts a headless X11 display, and verifies both directions of text exchange: Rust to the independent xclip process and xclip to Rust. This is a real X11 selection exchange between separate processes, not a virtual machine or a claim of cross-host clipboard support.
+## Native clipboard integration
 
-The process-lock tests start a separate helper process to contend for the same lock file. This verifies operating-system inter-process locking on the runner. It does not claim distributed locking across independent computers or arbitrary network filesystems.
+The dedicated clipboard matrix uses an independent operating-system client in both directions:
+
+- Linux: Xvfb + `xclip` (X11).
+- macOS: `pbcopy` and `pbpaste`.
+- Windows: `clip.exe` and PowerShell `Get-Clipboard`.
+
+The test requires a native clipboard session and fails if the client cannot exchange the exact text. On Linux, Xvfb supplies a virtual X11 display. These are separate processes sharing the same OS clipboard service; this does not emulate two physical computers or distributed clipboard synchronization.
+
+To run the Linux integration test locally:
+
+~~~bash
+sudo apt-get install xvfb xclip
+RUST_UTILS_CLIPBOARD_INTEGRATION=1 xvfb-run -a cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+~~~
+
+On macOS or Windows, set `RUST_UTILS_CLIPBOARD_INTEGRATION=1` and run the same Cargo test target from an interactive desktop session.
+
+The process-lock tests also launch a separate helper process to contend for the same lock file. This verifies operating-system inter-process locking on the runner, not distributed locking across independent computers or arbitrary network filesystems.
 
 ## Adding dependencies
 
