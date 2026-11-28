@@ -23,11 +23,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
-      # The maintained action uses the npm-based Codacy Analysis CLI instead
-      # of the legacy Docker-based analyzer images.
+      # Pin the maintained npm-based Codacy Analysis CLI action to v1.0.0.
+      # This immutable commit SHA prevents a moved tag from changing the code.
       - name: Run Codacy Analysis CLI
         id: codacy
-        uses: codacy/analysis-cli-action@v1
+        uses: codacy/analysis-cli-action@5232ed30dc14ee9c2ebce29ebf47b60836b878a8 # v1.0.0
         with:
           project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
           config-source: auto
