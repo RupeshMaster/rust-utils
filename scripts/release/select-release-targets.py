@@ -24,7 +24,7 @@ PACKAGES = {
     "system": "v06-system",
 }
 TAG_PATTERN = re.compile(
-    r"(?P<package>v06-[a-z]+)-v"
+    r"rsutil-(?P<crate>artifact|bytes|runner|config|clip|fs|lock|redact|retry|shutdown|system)-v"
     r"(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
 )
 
@@ -56,9 +56,11 @@ def select_targets(environment: dict[str, str], metadata: dict) -> list[dict[str
     if environment.get("EVENT_NAME") == "push":
         tag = environment.get("REF_NAME", "")
         match = TAG_PATTERN.fullmatch(tag)
-        if match is None or match.group("package") not in packages:
+        if match is None:
             raise ValueError(f"invalid or unknown release tag: {tag}")
-        name, version = match.group("package"), match.group("version")
+        crate = match.group("crate")
+        name = PACKAGES[crate]
+        version = match.group("version")
         if packages[name] != version:
             raise ValueError(
                 f"tag version {version} does not match {name} Cargo.toml version {packages[name]}"
@@ -88,9 +90,10 @@ def select_targets(environment: dict[str, str], metadata: dict) -> list[dict[str
         {
             "name": name,
             "version": packages[name],
-            "tag": f"{name}-v{packages[name]}",
+            "tag": f"rsutil-{key}-v{packages[name]}",
         }
-        for name in selected
+        for key, name in PACKAGES.items()
+        if name in selected
     ]
 
 
