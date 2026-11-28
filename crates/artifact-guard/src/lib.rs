@@ -223,9 +223,8 @@ fn hex_nibble(value: u8) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Error, sha256_bytes, sha256_hex, sha256_reader,
-        verify_ed25519, verify_sha256, verify_sha256_file, verify_sha256_hex, verify_sha256_reader,
-        version_satisfies,
+        Error, sha256_bytes, sha256_hex, sha256_reader, verify_ed25519, verify_sha256,
+        verify_sha256_file, verify_sha256_hex, verify_sha256_reader, version_satisfies,
     };
     use std::io::Cursor;
 
