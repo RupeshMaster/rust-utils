@@ -5,6 +5,8 @@ use std::fmt;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use getrandom::fill as fill_random;
+
 /// Retry configuration.
 #[derive(Debug, Clone, Copy)]
 pub struct RetryPolicy {
@@ -80,8 +82,14 @@ impl RetryPolicy {
             return base;
         }
 
+        let Some(sample) = cryptographic_unit_interval() else {
+            // Retry jitter is a reliability feature, not a security boundary.
+            // If OS entropy is unavailable, fall back to deterministic backoff.
+            return base;
+        };
+
         let spread = self.jitter_fraction;
-        let scale = (1.0 - spread) + (fastrand::f64() * spread * 2.0);
+        let scale = (1.0 - spread) + (sample * spread * 2.0);
         let seconds = (base.as_secs_f64() * scale).min(self.maximum_delay.as_secs_f64());
 
         Duration::from_secs_f64(seconds)
@@ -91,6 +99,16 @@ impl RetryPolicy {
     pub const fn maximum_attempts(&self) -> usize {
         self.maximum_attempts
     }
+}
+
+/// Sample a uniform value in [0, 1) using the operating system CSPRNG.
+fn cryptographic_unit_interval() -> Option<f64> {
+    let mut bytes = [0_u8; 8];
+    fill_random(&mut bytes).ok()?;
+
+    // Use 53 random bits, the precision of an f64 significand.
+    let mantissa = u64::from_ne_bytes(bytes) >> 11;
+    Some(mantissa as f64 / (1_u64 << 53) as f64)
 }
 
 /// The final retry failure, including the number of attempts made.
