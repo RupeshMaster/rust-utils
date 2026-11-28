@@ -1,6 +1,6 @@
 use std::fs;
 use std::path::Path;
-use v06_fs::{Error, read_file_bounded, validate_archive_entry};
+use rsutil_fs::{Error, read_file_bounded, validate_archive_entry};
 
 #[test]
 fn bounded_read_accepts_exact_limit_and_empty_files() {
@@ -27,5 +27,5 @@ fn archive_validation_rejects_empty_components_and_nul() {
 
 #[test]
 fn archive_validation_does_not_accept_root_paths() {
-    assert!(v06_fs::validate_relative_path(Path::new("/")).is_err());
+    assert!(rsutil_fs::validate_relative_path(Path::new("/")).is_err());
 }
