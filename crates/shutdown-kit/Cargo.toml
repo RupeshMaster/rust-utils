@@ -1,13 +1,12 @@
 [package]
-name = "v06-shutdown"
+name = "rsutil-shutdown"
 version = "0.1.0"
 description = "Cooperative graceful-shutdown signalling for Rust applications"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-shutdown"
+documentation = "https://docs.rs/rsutil-shutdown"
 readme = "README.md"
 keywords = ["shutdown","signals","lifecycle","threads"]
 categories = ["concurrency","os"]
