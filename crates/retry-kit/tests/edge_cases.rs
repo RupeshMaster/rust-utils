@@ -3,8 +3,7 @@ use v06_retry::RetryPolicy;
 
 #[test]
 fn clamps_attempts_and_backoff_configuration() {
-    let policy = RetryPolicy::new(0)
-        .backoff(Duration::from_millis(5), Duration::from_millis(1), 0);
+    let policy = RetryPolicy::new(0).backoff(Duration::from_millis(5), Duration::from_millis(1), 0);
     assert_eq!(policy.maximum_attempts(), 1);
     assert_eq!(policy.delay_for_retry(1), Duration::from_millis(5));
     assert_eq!(policy.delay_for_retry(100), Duration::from_millis(5));
