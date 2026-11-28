@@ -1,13 +1,12 @@
 [package]
-name = "v06-artifact"
+name = "rsutil-artifact"
 version = "0.1.0"
 description = "SHA-256 checksums, Ed25519 signature verification, and semantic-version checks"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-artifact"
+documentation = "https://docs.rs/rsutil-artifact"
 readme = "README.md"
 keywords = ["artifact","integrity","signature","semver"]
 categories = ["cryptography","development-tools"]

@@ -1,13 +1,12 @@
 [package]
-name = "v06-redact"
+name = "rsutil-redact"
 version = "0.1.0"
 description = "Redaction of registered secrets and debug-safe secret wrappers"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-redact"
+documentation = "https://docs.rs/rsutil-redact"
 readme = "README.md"
 keywords = ["redaction","secrets","logging","security"]
 categories = ["text-processing","development-tools"]

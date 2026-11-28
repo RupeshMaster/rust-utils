@@ -27,12 +27,11 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         result = {
             "EVENT_NAME": "workflow_dispatch",
             "GITHUB_REF": "refs/heads/main",
-            "RELEASE_MODE": "selected",
         }
         result.update(overrides)
         return result
 
-    def test_full_selects_all_eleven_crates(self) -> None:
+    def test_manual_full_mode_selects_all_eleven_crates(self) -> None:
         targets = select_release_targets.select_targets(
             self.environment(RELEASE_MODE="full"), METADATA
         )
@@ -41,43 +40,63 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
             {target["name"] for target in targets},
             set(select_release_targets.PACKAGES.values()),
         )
+        self.assertTrue(all(target["tag"].startswith("rsutil-") for target in targets))
 
-    def test_selected_includes_only_checked_crates(self) -> None:
+    def test_manual_selected_mode_selects_only_checked_crates(self) -> None:
         targets = select_release_targets.select_targets(
-            self.environment(RELEASE_BYTES="true", RELEASE_CLIP="true"), METADATA
+            self.environment(
+                RELEASE_MODE="selected",
+                RELEASE_CONFIG="true",
+                RELEASE_BYTES="false",
+                RELEASE_SYSTEM="true",
+            ),
+            METADATA,
         )
         self.assertEqual(
             [target["name"] for target in targets],
-            ["v06-bytes", "v06-clip"],
+            ["rsutil-config", "rsutil-system"],
         )
 
-    def test_selected_requires_at_least_one_checkbox(self) -> None:
-        with self.assertRaisesRegex(ValueError, "at least one"):
-            select_release_targets.select_targets(self.environment(), METADATA)
+    def test_manual_selected_mode_rejects_empty_selection(self) -> None:
+        with self.assertRaisesRegex(ValueError, "at least one crate checkbox"):
+            select_release_targets.select_targets(
+                self.environment(RELEASE_MODE="selected"), METADATA
+            )
 
     def test_manual_release_is_main_only(self) -> None:
         with self.assertRaisesRegex(ValueError, "only be started from main"):
             select_release_targets.select_targets(
-                self.environment(GITHUB_REF="refs/heads/feature"), METADATA
+                self.environment(
+                    GITHUB_REF="refs/heads/feature",
+                    RELEASE_MODE="full",
+                ),
+                METADATA,
             )
 
     def test_tag_event_selects_exactly_one_matching_crate(self) -> None:
         targets = select_release_targets.select_targets(
             {
                 "EVENT_NAME": "push",
-                "REF_NAME": "v06-bytes-v0.1.0",
+                "REF_NAME": "rsutil-bytes-v0.1.0",
             },
             METADATA,
         )
         self.assertEqual(
             targets,
-            [{"name": "v06-bytes", "version": "0.1.0", "tag": "v06-bytes-v0.1.0"}],
+            [{"name": "rsutil-bytes", "version": "0.1.0", "tag": "rsutil-bytes-v0.1.0"}],
         )
+
+    def test_legacy_personal_prefix_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "invalid or unknown"):
+            select_release_targets.select_targets(
+                {"EVENT_NAME": "push", "REF_NAME": "v06-bytes-v0.1.0"},
+                METADATA,
+            )
 
     def test_tag_version_must_match_manifest(self) -> None:
         with self.assertRaisesRegex(ValueError, "does not match"):
             select_release_targets.select_targets(
-                {"EVENT_NAME": "push", "REF_NAME": "v06-bytes-v0.2.0"},
+                {"EVENT_NAME": "push", "REF_NAME": "rsutil-bytes-v0.2.0"},
                 METADATA,
             )
 

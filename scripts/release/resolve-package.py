@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve and validate a v06 crate release tag against Cargo metadata."""
+"""Resolve and validate a rsutil crate release tag against Cargo metadata."""
 
 from __future__ import annotations
 
@@ -11,21 +11,21 @@ import subprocess  # nosec B404 - fixed Cargo metadata invocation, no shell
 import sys
 
 PACKAGE_NAMES = {
-    "v06-artifact",
-    "v06-bytes",
-    "v06-runner",
-    "v06-config",
-    "v06-clip",
-    "v06-fs",
-    "v06-lock",
-    "v06-redact",
-    "v06-retry",
-    "v06-shutdown",
-    "v06-system",
+    "rsutil-artifact",
+    "rsutil-bytes",
+    "rsutil-runner",
+    "rsutil-config",
+    "rsutil-clip",
+    "rsutil-fs",
+    "rsutil-lock",
+    "rsutil-redact",
+    "rsutil-retry",
+    "rsutil-shutdown",
+    "rsutil-system",
 }
 
 TAG_PATTERN = re.compile(
-    r"(?P<package>v06-[a-z]+)-v"
+    r"(?P<package>rsutil-[a-z]+)-v"
     r"(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
 )
 
@@ -46,7 +46,7 @@ def main() -> int:
     match = TAG_PATTERN.fullmatch(tag)
     if match is None:
         raise SystemExit(
-            "invalid release tag; expected v06-<crate>-v<major>.<minor>.<patch>"
+            "invalid release tag; expected rsutil-<crate>-v<major>.<minor>.<patch>"
         )
 
     package_name = match.group("package")

@@ -1,5 +1,5 @@
+use rsutil_shutdown::Shutdown;
 use std::time::Duration;
-use v06_shutdown::Shutdown;
 
 #[test]
 fn wait_observes_a_request_that_precedes_the_wait() {

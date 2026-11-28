@@ -53,6 +53,9 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Install cargo-deny
         env:
           RUSTFLAGS: ""
@@ -80,10 +83,14 @@ jobs:
           toolchain: stable
           components: rustfmt
 
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Check formatting
         run: python3 scripts/ci/check-rust-workspace.py fmt
 
       - name: Check all workspace targets and features
+        if: ${{ !cancelled() }}
         run: python3 scripts/ci/check-rust-workspace.py check
 
   rust-clippy:
@@ -102,6 +109,9 @@ jobs:
         with:
           toolchain: stable
           components: clippy
+
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Run Clippy across all targets and features
         run: python3 scripts/ci/check-rust-workspace.py clippy
@@ -129,6 +139,9 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Test every workspace crate, target, and feature
         run: cargo test --workspace --all-targets --all-features
 
@@ -150,6 +163,9 @@ jobs:
         with:
           toolchain: 1.95.0
 
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Check every workspace crate at the declared MSRV
         run: cargo check --workspace --all-targets --all-features
 
@@ -168,6 +184,9 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
+
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Verify every crate can be packaged
         run: python3 scripts/ci/check-rust-workspace.py package
@@ -189,6 +208,9 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
+
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Build workspace documentation
         run: python3 scripts/ci/check-rust-workspace.py docs
@@ -216,6 +238,9 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Install Linux clipboard test tools
         if: runner.os == 'Linux'
         run: |
@@ -226,13 +251,13 @@ jobs:
         if: runner.os == 'Linux'
         env:
           RUST_UTILS_CLIPBOARD_INTEGRATION: "1"
-        run: xvfb-run -a cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+        run: xvfb-run -a cargo test -p rsutil-clip --test clipboard_roundtrip -- --nocapture
 
       - name: Copy and paste through an independent native client (Windows and macOS)
         if: runner.os != 'Linux'
         env:
           RUST_UTILS_CLIPBOARD_INTEGRATION: "1"
-        run: cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+        run: cargo test -p rsutil-clip --test clipboard_roundtrip -- --nocapture
 
   markdown:
     name: Markdown
@@ -264,6 +289,12 @@ jobs:
       - name: Lint workflows
         uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
 
+      - name: Audit GitHub Actions security with zizmor
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          version: "1.32.0"
+          advanced-security: false
+
   summary:
     name: CI conclusion
     needs:
@@ -294,7 +325,7 @@ jobs:
           import sys
 
           jobs = json.loads(os.environ["NEEDS_JSON"])
-          failed = []
+          blocking = []
           lines = [
               "## CI job summary",
               "",
@@ -303,17 +334,17 @@ jobs:
           ]
           for name, details in sorted(jobs.items()):
               result = details.get("result", "unknown")
-              lines.append(f"| \`{name}\` | **{result}** |")
-              if result != "success":
-                  failed.append((name, result))
+              lines.append(f"| `{name}` | **{result}** |")
+              if result not in {"success", "skipped"}:
+                  blocking.append((name, result))
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
 
-          if failed:
-              for name, result in failed:
+          if blocking:
+              for name, result in blocking:
                   print(f"FAILED: {name} -> {result}", file=sys.stderr)
               sys.exit(1)
 
-          print(f"All {len(jobs)} required CI jobs succeeded.")
+          print(f"All required CI jobs succeeded; {sum(1 for item in jobs.values() if item.get('result') == 'skipped')} downstream jobs were skipped.")
           PY

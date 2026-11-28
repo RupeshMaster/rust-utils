@@ -1,13 +1,12 @@
 [package]
-name = "v06-config"
+name = "rsutil-config"
 version = "0.1.0"
 description = "Environment-variable parsing and configuration validation helpers"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-config"
+documentation = "https://docs.rs/rsutil-config"
 readme = "README.md"
 keywords = ["configuration","environment","validation","settings"]
 categories = ["config","development-tools"]

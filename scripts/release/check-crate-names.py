@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check all short v06 package names against the live crates.io registry."""
+"""Check all rsutil package names against the live crates.io registry."""
 
 from __future__ import annotations
 
@@ -9,17 +9,17 @@ import urllib.error
 import urllib.request
 
 PACKAGES = (
-    "v06-artifact",
-    "v06-bytes",
-    "v06-runner",
-    "v06-config",
-    "v06-clip",
-    "v06-fs",
-    "v06-lock",
-    "v06-redact",
-    "v06-retry",
-    "v06-shutdown",
-    "v06-system",
+    "rsutil-artifact",
+    "rsutil-bytes",
+    "rsutil-runner",
+    "rsutil-config",
+    "rsutil-clip",
+    "rsutil-fs",
+    "rsutil-lock",
+    "rsutil-redact",
+    "rsutil-retry",
+    "rsutil-shutdown",
+    "rsutil-system",
 )
 EXPECTED_REPOSITORY = "https://github.com/Vider06/rust-utils"
 

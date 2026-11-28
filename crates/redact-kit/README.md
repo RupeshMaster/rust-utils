@@ -1,4 +1,4 @@
-# v06-redact
+# rsutil-redact
 
 Redact registered secret strings from diagnostics and wrap sensitive values so their debug representation never reveals contents.
 
@@ -6,13 +6,13 @@ Redact registered secret strings from diagnostics and wrap sensitive values so t
 
 ~~~toml
 [dependencies]
-v06-redact = "0.1.0"
+rsutil-redact = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-use v06_redact::{Redactor, Secret};
+use rsutil_redact::{Redactor, Secret};
 
 let token = Secret::new(String::from("token-value"));
 let redactor = Redactor::new().with_secret(token.expose());

@@ -11,20 +11,20 @@ import subprocess  # nosec B404 - fixed Cargo metadata invocation, no shell
 import sys
 
 PACKAGES = {
-    "artifact": "v06-artifact",
-    "bytes": "v06-bytes",
-    "runner": "v06-runner",
-    "config": "v06-config",
-    "clip": "v06-clip",
-    "fs": "v06-fs",
-    "lock": "v06-lock",
-    "redact": "v06-redact",
-    "retry": "v06-retry",
-    "shutdown": "v06-shutdown",
-    "system": "v06-system",
+    "artifact": "rsutil-artifact",
+    "bytes": "rsutil-bytes",
+    "runner": "rsutil-runner",
+    "config": "rsutil-config",
+    "clip": "rsutil-clip",
+    "fs": "rsutil-fs",
+    "lock": "rsutil-lock",
+    "redact": "rsutil-redact",
+    "retry": "rsutil-retry",
+    "shutdown": "rsutil-shutdown",
+    "system": "rsutil-system",
 }
 TAG_PATTERN = re.compile(
-    r"(?P<package>v06-[a-z]+)-v"
+    r"rsutil-(?P<crate>artifact|bytes|runner|config|clip|fs|lock|redact|retry|shutdown|system)-v"
     r"(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
 )
 
@@ -56,9 +56,11 @@ def select_targets(environment: dict[str, str], metadata: dict) -> list[dict[str
     if environment.get("EVENT_NAME") == "push":
         tag = environment.get("REF_NAME", "")
         match = TAG_PATTERN.fullmatch(tag)
-        if match is None or match.group("package") not in packages:
+        if match is None:
             raise ValueError(f"invalid or unknown release tag: {tag}")
-        name, version = match.group("package"), match.group("version")
+        crate = match.group("crate")
+        name = PACKAGES[crate]
+        version = match.group("version")
         if packages[name] != version:
             raise ValueError(
                 f"tag version {version} does not match {name} Cargo.toml version {packages[name]}"
@@ -71,26 +73,27 @@ def select_targets(environment: dict[str, str], metadata: dict) -> list[dict[str
         raise ValueError("manual crate releases may only be started from main")
 
     mode = environment.get("RELEASE_MODE", "selected")
+    if mode not in {"full", "selected"}:
+        raise ValueError("release mode must be 'full' or 'selected'")
     if mode == "full":
         selected = list(PACKAGES.values())
-    elif mode == "selected":
+    else:
         selected = [
-            package
-            for key, package in PACKAGES.items()
-            if environment.get(f"RELEASE_{key.upper()}") == "true"
+            name
+            for key, name in PACKAGES.items()
+            if environment.get(f"RELEASE_{key.upper()}", "").lower() == "true"
         ]
         if not selected:
             raise ValueError("selected mode requires at least one crate checkbox")
-    else:
-        raise ValueError(f"unsupported release mode: {mode}")
 
     return [
         {
             "name": name,
             "version": packages[name],
-            "tag": f"{name}-v{packages[name]}",
+            "tag": f"rsutil-{key}-v{packages[name]}",
         }
-        for name in selected
+        for key, name in PACKAGES.items()
+        if name in selected
     ]
 
 

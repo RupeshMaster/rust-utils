@@ -1,5 +1,5 @@
+use rsutil_retry::RetryPolicy;
 use std::time::Duration;
-use v06_retry::RetryPolicy;
 
 #[test]
 fn clamps_attempts_and_backoff_configuration() {

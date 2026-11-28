@@ -27,7 +27,7 @@ class PublicationOutputTests(unittest.TestCase):
     def run_main(self, output_path: Path, registry_state: tuple[bool, bool]) -> int:
         with (
             patch.dict(os.environ, {"GITHUB_OUTPUT": str(output_path)}),
-            patch.object(sys, "argv", ["check-publication.py", "v06-bytes", "0.1.0"]),
+            patch.object(sys, "argv", ["check-publication.py", "rsutil-bytes", "0.1.0"]),
             patch.object(
                 check_publication,
                 "registry_state",

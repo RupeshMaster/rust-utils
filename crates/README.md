@@ -1,22 +1,22 @@
 # Crates
 
-This directory contains the independently versioned Rust packages that make up rust-utils. Package IDs use the short `v06-` namespace; source directories retain descriptive names.
+This directory contains the independently versioned Rust packages that make up rust-utils. Package IDs use the short `rsutil-` namespace; source directories retain descriptive names.
 
 ## Initial crate set
 
 | Package | Source directory | Responsibility |
 | --- | --- | --- |
-| `v06-clip` | `crossclip` | Clipboard text operations across desktop platforms |
-| `v06-bytes` | `byte-tools` | Bounded binary reads, endian conversions, and byte formatting |
-| `v06-fs` | `fs-guard` | Atomic file replacement, bounded reads, and safe path validation |
-| `v06-runner` | `cmd-runner` | Child-process execution with timeouts and bounded output |
-| `v06-lock` | `process-lock` | Cross-process advisory file locking |
-| `v06-system` | `system-info` | OS, host, CPU, and memory snapshots |
-| `v06-shutdown` | `shutdown-kit` | Cooperative shutdown coordination |
-| `v06-retry` | `retry-kit` | Retry policies, jittered backoff, and deadlines |
-| `v06-config` | `config-tools` | Environment parsing and configuration validation |
-| `v06-redact` | `redact-kit` | Registered-secret redaction and secret wrappers |
-| `v06-artifact` | `artifact-guard` | SHA-256, Ed25519 signature, and SemVer verification |
+| `rsutil-clip` | `crossclip` | Clipboard text operations across desktop platforms |
+| `rsutil-bytes` | `byte-tools` | Bounded binary reads, endian conversions, and byte formatting |
+| `rsutil-fs` | `fs-guard` | Atomic file replacement, bounded reads, and safe path validation |
+| `rsutil-runner` | `cmd-runner` | Child-process execution with timeouts and bounded output |
+| `rsutil-lock` | `process-lock` | Cross-process advisory file locking |
+| `rsutil-system` | `system-info` | OS, host, CPU, and memory snapshots |
+| `rsutil-shutdown` | `shutdown-kit` | Cooperative shutdown coordination |
+| `rsutil-retry` | `retry-kit` | Retry policies, jittered backoff, and deadlines |
+| `rsutil-config` | `config-tools` | Environment parsing and configuration validation |
+| `rsutil-redact` | `redact-kit` | Registered-secret redaction and secret wrappers |
+| `rsutil-artifact` | `artifact-guard` | SHA-256, Ed25519 signature, and SemVer verification |
 
 Every crate is an independent Cargo package with its own manifest, source, README, tests, and version. The initial package version is `0.1.0`. Releases are published one package at a time.
 

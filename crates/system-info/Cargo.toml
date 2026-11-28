@@ -1,13 +1,12 @@
 [package]
-name = "v06-system"
+name = "rsutil-system"
 version = "0.1.0"
 description = "Portable operating-system, host, CPU, and memory information"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-system"
+documentation = "https://docs.rs/rsutil-system"
 readme = "README.md"
 keywords = ["system","hardware","memory","hostname"]
 categories = ["os","system-programming"]

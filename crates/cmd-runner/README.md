@@ -1,4 +1,4 @@
-# v06-runner
+# rsutil-runner
 
 Run child processes without invoking a shell implicitly, with a wall-clock timeout, configurable environment, and bounded stdout/stderr capture.
 
@@ -6,14 +6,14 @@ Run child processes without invoking a shell implicitly, with a wall-clock timeo
 
 ~~~toml
 [dependencies]
-v06-runner = "0.1.0"
+rsutil-runner = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
 use std::time::Duration;
-use v06_runner::{CommandSpec, Runner};
+use rsutil_runner::{CommandSpec, Runner};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let output = Runner::new().run(

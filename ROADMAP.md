@@ -15,17 +15,17 @@ This roadmap describes the direction of rust-utils. It is not a promise that eve
 
 ## Initial crate catalogue
 
-- [x] v06-clip — cross-platform text clipboard access.
-- [x] v06-bytes — bounded binary reads, endian conversion, and byte formatting.
-- [x] v06-fs — atomic writes, bounded reads, and safe path validation.
-- [x] v06-runner — controlled child-process execution.
-- [x] v06-lock — cross-process advisory file locks.
-- [x] v06-system — portable system and memory snapshots.
-- [x] v06-shutdown — cooperative graceful-shutdown signalling.
-- [x] v06-retry — retry policies, backoff, jitter, and deadlines.
-- [x] v06-config — environment parsing and configuration validation.
-- [x] v06-redact — registered-secret redaction.
-- [x] v06-artifact — checksums, Ed25519 signatures, and SemVer requirements.
+- [x] rsutil-clip — cross-platform text clipboard access.
+- [x] rsutil-bytes — bounded binary reads, endian conversion, and byte formatting.
+- [x] rsutil-fs — atomic writes, bounded reads, and safe path validation.
+- [x] rsutil-runner — controlled child-process execution.
+- [x] rsutil-lock — cross-process advisory file locks.
+- [x] rsutil-system — portable system and memory snapshots.
+- [x] rsutil-shutdown — cooperative graceful-shutdown signalling.
+- [x] rsutil-retry — retry policies, backoff, jitter, and deadlines.
+- [x] rsutil-config — environment parsing and configuration validation.
+- [x] rsutil-redact — registered-secret redaction.
+- [x] rsutil-artifact — checksums, Ed25519 signatures, and SemVer requirements.
 
 ## Publishing
 

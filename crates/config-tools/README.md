@@ -1,4 +1,4 @@
-# v06-config
+# rsutil-config
 
 Small helpers for reading environment variables and validating values before application startup.
 
@@ -6,20 +6,20 @@ Small helpers for reading environment variables and validating values before app
 
 ~~~toml
 [dependencies]
-v06-config = "0.1.0"
+rsutil-config = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-use v06_config::{parse_bool, parse_port, required_var};
+use rsutil_config::{parse_bool, parse_port, required_var};
 
 let mode = required_var("APP_MODE")?;
 let enabled = parse_bool("APP_ENABLED", "true")?;
 let port = parse_port("APP_PORT", "8080")?;
 
 println!("{mode}: enabled={enabled}, port={port}");
-# Ok::<(), v06_config::ConfigError>(())
+# Ok::<(), rsutil_config::ConfigError>(())
 ~~~
 
 Errors identify the configuration key and failure category, but do not include the raw value. This avoids accidentally echoing credentials or tokens into logs.

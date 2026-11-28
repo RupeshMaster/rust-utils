@@ -10,17 +10,17 @@ rust-utils/
 ├── .github/
 │   └── workflows/
 ├── crates/
-│   ├── artifact-guard/  # package v06-artifact
-│   ├── byte-tools/      # package v06-bytes
-│   ├── cmd-runner/      # package v06-runner
-│   ├── config-tools/    # package v06-config
-│   ├── crossclip/       # package v06-clip
-│   ├── fs-guard/        # package v06-fs
-│   ├── process-lock/    # package v06-lock
-│   ├── redact-kit/     # package v06-redact
-│   ├── retry-kit/      # package v06-retry
-│   ├── shutdown-kit/   # package v06-shutdown
-│   └── system-info/    # package v06-system
+│   ├── artifact-guard/  # package rsutil-artifact
+│   ├── byte-tools/      # package rsutil-bytes
+│   ├── cmd-runner/      # package rsutil-runner
+│   ├── config-tools/    # package rsutil-config
+│   ├── crossclip/       # package rsutil-clip
+│   ├── fs-guard/        # package rsutil-fs
+│   ├── process-lock/    # package rsutil-lock
+│   ├── redact-kit/     # package rsutil-redact
+│   ├── retry-kit/      # package rsutil-retry
+│   ├── shutdown-kit/   # package rsutil-shutdown
+│   └── system-info/    # package rsutil-system
 ├── docs/
 ├── scripts/
 │   ├── ci/
@@ -29,7 +29,7 @@ rust-utils/
 └── README.md
 ~~~
 
-Each package owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently. Package IDs use the short v06 namespace; source directories remain descriptive.
+Each package owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently. Package IDs use the short rsutil namespace; source directories remain descriptive.
 
 ## Package boundaries
 

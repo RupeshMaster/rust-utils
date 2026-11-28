@@ -1,4 +1,4 @@
-# v06-lock
+# rsutil-lock
 
 Cross-process advisory file locks using the operating system's file-locking facilities.
 
@@ -6,14 +6,14 @@ Cross-process advisory file locks using the operating system's file-locking faci
 
 ~~~toml
 [dependencies]
-v06-lock = "0.1.0"
+rsutil-lock = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
 use std::time::Duration;
-use v06_lock::FileLock;
+use rsutil_lock::FileLock;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let lock = FileLock::acquire("state/service.lock", Duration::from_secs(2))?;

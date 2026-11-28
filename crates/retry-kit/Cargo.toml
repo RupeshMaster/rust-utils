@@ -1,13 +1,12 @@
 [package]
-name = "v06-retry"
+name = "rsutil-retry"
 version = "0.1.0"
 description = "Retry policies with bounded attempts, exponential backoff, jitter, and deadlines"
-authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/v06-retry"
+documentation = "https://docs.rs/rsutil-retry"
 readme = "README.md"
 keywords = ["retry","backoff","reliability","deadline"]
 categories = ["algorithms","development-tools"]

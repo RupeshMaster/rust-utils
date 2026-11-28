@@ -1,4 +1,4 @@
-use v06_redact::{Redactor, Secret};
+use rsutil_redact::{Redactor, Secret};
 
 #[test]
 fn ignores_empty_and_duplicate_secrets() {

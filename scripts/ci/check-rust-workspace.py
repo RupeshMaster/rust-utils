@@ -11,17 +11,17 @@ import subprocess  # nosec B404 - fixed Cargo subcommands, no shell
 import sys
 
 EXPECTED_PACKAGES = {
-    "v06-artifact",
-    "v06-bytes",
-    "v06-runner",
-    "v06-config",
-    "v06-clip",
-    "v06-fs",
-    "v06-lock",
-    "v06-redact",
-    "v06-retry",
-    "v06-shutdown",
-    "v06-system",
+    "rsutil-artifact",
+    "rsutil-bytes",
+    "rsutil-runner",
+    "rsutil-config",
+    "rsutil-clip",
+    "rsutil-fs",
+    "rsutil-lock",
+    "rsutil-redact",
+    "rsutil-retry",
+    "rsutil-shutdown",
+    "rsutil-system",
 }
 
 ALLOWED_CARGO_COMMANDS = {
@@ -111,7 +111,7 @@ def run_gate(gate: str, cargo: str, packages: list[str]) -> None:
     elif gate == "check":
         run_cargo(
             cargo,
-            ["check", "--workspace", "--all-targets", "--all-features"],
+            ["check", "--workspace", "--all-targets", "--all-features", "--keep-going"],
         )
     elif gate == "clippy":
         run_cargo(

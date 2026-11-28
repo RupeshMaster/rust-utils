@@ -1,4 +1,4 @@
-use v06_bytes::{ByteBase, ByteReader, format_bytes};
+use rsutil_bytes::{ByteBase, ByteReader, format_bytes};
 
 #[test]
 fn zero_length_reads_and_peeks_do_not_advance_the_cursor() {
