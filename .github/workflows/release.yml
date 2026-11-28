@@ -31,18 +31,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  reject-non-main-dispatch:
-    name: Reject manual releases outside main
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
+  validate-release-trigger:
+    name: Validate release trigger and ref
     runs-on: ubuntu-latest
     steps:
-      - name: Fail with the required release ref
+      - name: Validate release event and source ref
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_REF: ${{ github.ref }}
         run: |
-          echo "::error::Manual crate publication is allowed only from refs/heads/main (received $GITHUB_REF)."
-          exit 1
+          set -euo pipefail
+          case "$EVENT_NAME" in
+            workflow_dispatch)
+              if [ "$RELEASE_REF" != "refs/heads/main" ]; then
+                echo "::error::Manual crate publication is allowed only from refs/heads/main (received $GITHUB_REF)."
+                exit 1
+              fi
+              ;;
+            push)
+              case "$RELEASE_REF" in
+                refs/tags/rsutil-*-v*) ;;
+                *)
+                  echo "::error::Tag publication requires an rsutil-*-v* tag (received $GITHUB_REF)."
+                  exit 1
+                  ;;
+              esac
+              ;;
+            *)
+              echo "::error::Unsupported release event: $EVENT_NAME."
+              exit 1
+              ;;
+          esac
 
   registry-preflight:
     name: Registry and package preflight (all crates)
+    needs: validate-release-trigger
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -82,7 +105,7 @@ jobs:
         id: select
         env:
           EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REF: ${{ github.ref }}
+          RELEASE_REF: ${{ github.ref }}
           RELEASE_MODE: ${{ inputs.release_mode }}
           RELEASE_ARTIFACT: ${{ inputs.release_artifact }}
           RELEASE_BYTES: ${{ inputs.release_bytes }}
@@ -100,7 +123,7 @@ jobs:
   publish-selected:
     name: Publish ${{ matrix.name }} ${{ matrix.version }}
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
-    needs: [registry-preflight, select-targets]
+    needs: select-targets
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
@@ -202,6 +225,7 @@ jobs:
 
   publish-tag:
     name: Publish one tagged crate
+    needs: validate-release-trigger
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/rsutil-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
