@@ -38,18 +38,18 @@ jobs:
       - name: Validate release event and source ref
         env:
           EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REF: ${{ github.ref }}
+          RELEASE_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
           case "$EVENT_NAME" in
             workflow_dispatch)
-              if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              if [ "$RELEASE_REF" != "refs/heads/main" ]; then
                 echo "::error::Manual crate publication is allowed only from refs/heads/main (received $GITHUB_REF)."
                 exit 1
               fi
               ;;
             push)
-              case "$GITHUB_REF" in
+              case "$RELEASE_REF" in
                 refs/tags/rsutil-*-v*) ;;
                 *)
                   echo "::error::Tag publication requires an rsutil-*-v* tag (received $GITHUB_REF)."
@@ -105,7 +105,7 @@ jobs:
         id: select
         env:
           EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REF: ${{ github.ref }}
+          RELEASE_REF: ${{ github.ref }}
           RELEASE_MODE: ${{ inputs.release_mode }}
           RELEASE_ARTIFACT: ${{ inputs.release_artifact }}
           RELEASE_BYTES: ${{ inputs.release_bytes }}
