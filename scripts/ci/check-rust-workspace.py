@@ -8,7 +8,6 @@ import os
 import shutil
 import subprocess  # nosec B404 - this CI helper invokes fixed Cargo subcommands without a shell
 import sys
-from pathlib import Path
 
 EXPECTED_PACKAGES = {
     "v06-artifact",
