@@ -22,6 +22,46 @@ env:
   RUSTFLAGS: "-D warnings"
 
 jobs:
+  python-quality:
+    name: Python CI helper quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compile every Python helper
+        run: python3 -m compileall -q scripts
+
+      - name: Run Python helper regression tests
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+
+  dependency-audit:
+    name: Rust dependency and license audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --version 0.18.4 --locked
+
+      - name: Resolve the complete dependency graph
+        run: cargo generate-lockfile
+
+      - name: Check advisories, licenses, bans, and sources
+        run: cargo deny check advisories licenses bans sources
+
   rust-lint:
     name: Rust lint and workspace check
     runs-on: ubuntu-latest
@@ -89,6 +129,27 @@ jobs:
 
       - name: Test every workspace crate, target, and feature
         run: cargo test --workspace --all-targets --all-features
+
+  rust-msrv:
+    name: Minimum supported Rust version (1.95)
+    needs: [rust-lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: "1.95.0"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install minimum supported Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+
+      - name: Check every workspace crate at the declared MSRV
+        run: cargo check --workspace --all-targets --all-features
 
   rust-package:
     name: Verify package contents and publication builds
@@ -204,9 +265,12 @@ jobs:
   summary:
     name: CI conclusion
     needs:
+      - python-quality
+      - dependency-audit
       - rust-lint
       - rust-clippy
       - rust-test
+      - rust-msrv
       - rust-package
       - rust-docs
       - clipboard
@@ -242,7 +306,7 @@ jobs:
                   failed.append((name, result))
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("\n".join(lines) + "\n")
+              summary.write("\\n".join(lines) + "\\n")
 
           if failed:
               for name, result in failed:
