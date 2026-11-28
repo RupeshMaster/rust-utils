@@ -68,7 +68,7 @@ Before pushing a release tag:
 
 1. Review the public API and compatibility impact.
 2. Run the registry preflight and confirm every intended name is available.
-3. Run formatting, tests, Clippy, rustdoc, and `cargo package --dry-run`.
+3. Run formatting, tests, Clippy, rustdoc, and `cargo package`.
 4. Review dependencies, licenses, and security advisories.
 5. Update only the intended crate's version and release notes.
 6. Verify README links and docs.rs metadata.
