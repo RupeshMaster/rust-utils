@@ -18,7 +18,7 @@ jobs:
   rust:
     name: Rust (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -31,15 +31,57 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
 
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.13"
 
-      - name: Run workspace quality gates
+      - name: Run package-by-package quality gates
         run: python scripts/ci/check-rust-workspace.py
+
+  clipboard:
+    name: Clipboard integration (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Install Linux clipboard test tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y xvfb xclip
+
+      - name: Copy and paste through an independent native client (Linux)
+        if: runner.os == 'Linux'
+        env:
+          RUST_UTILS_CLIPBOARD_INTEGRATION: "1"
+        run: xvfb-run -a cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+
+      - name: Copy and paste through an independent native client (Windows and macOS)
+        if: runner.os != 'Linux'
+        env:
+          RUST_UTILS_CLIPBOARD_INTEGRATION: "1"
+        run: cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
 
   markdown:
     name: Markdown
@@ -50,7 +92,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Lint Markdown
-        uses: DavidAnson/markdownlint-cli2-action@v25
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: |
             **/*.md
@@ -65,4 +107,4 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Lint workflows
-        uses: rhysd/actionlint@v1.7.12
+        uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12

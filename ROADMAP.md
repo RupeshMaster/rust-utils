@@ -7,30 +7,33 @@ This roadmap describes the direction of rust-utils. It is not a promise that eve
 - [x] Establish the Cargo workspace and project policies.
 - [x] Add baseline CI, security scanning, and repository templates.
 - [x] Implement the first eleven reusable utility crates.
-- [x] Add cross-platform Rust CI for Linux, Windows, and macOS.
+- [x] Assign the short v06 package namespace and complete package metadata.
+- [x] Add per-package CI tests, package verification, and X11 clipboard integration.
 - [ ] Review the public API and dependency choices of each initial crate.
-- [ ] Verify all package names and metadata for crates.io publication.
+- [ ] Verify all v06 package names are accepted by crates.io during first publication.
 - [ ] Run the first complete release-readiness review.
 
 ## Initial crate catalogue
 
-- [x] crossclip — cross-platform text clipboard access.
-- [x] byte-tools — bounded binary reads and byte formatting.
-- [x] fs-guard — atomic writes, bounded reads, and safe path validation.
-- [x] cmd-runner — controlled child-process execution.
-- [x] process-lock — cross-process advisory file locks.
-- [x] system-info — portable system and memory snapshots.
-- [x] shutdown-kit — cooperative graceful-shutdown signalling.
-- [x] retry-kit — retry policies, backoff, jitter, and deadlines.
-- [x] config-tools — environment parsing and configuration validation.
-- [x] redact-kit — registered-secret redaction.
-- [x] artifact-guard — checksums, Ed25519 signatures, and SemVer requirements.
+- [x] v06-clip — cross-platform text clipboard access.
+- [x] v06-bytes — bounded binary reads, endian conversion, and byte formatting.
+- [x] v06-fs — atomic writes, bounded reads, and safe path validation.
+- [x] v06-runner — controlled child-process execution.
+- [x] v06-lock — cross-process advisory file locks.
+- [x] v06-system — portable system and memory snapshots.
+- [x] v06-shutdown — cooperative graceful-shutdown signalling.
+- [x] v06-retry — retry policies, backoff, jitter, and deadlines.
+- [x] v06-config — environment parsing and configuration validation.
+- [x] v06-redact — registered-secret redaction.
+- [x] v06-artifact — checksums, Ed25519 signatures, and SemVer requirements.
 
 ## Publishing
 
-- [ ] Establish package-local release notes where useful.
-- [ ] Configure trusted publishing only when a crate is ready.
-- [ ] Publish the first crate after review and explicit maintainer approval.
+- [x] Add a release workflow for one crate per version tag.
+- [ ] Create the crates.io owner account and verify its email.
+- [ ] Bootstrap initial package ownership with a scoped API token.
+- [ ] Configure Trusted Publishing for each published crate.
+- [ ] Remove the bootstrap token after OIDC publishing is configured.
 
 ## Future candidates
 

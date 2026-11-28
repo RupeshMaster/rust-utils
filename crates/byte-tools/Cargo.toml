@@ -1,14 +1,17 @@
 [package]
-name = "byte-tools"
+name = "v06-bytes"
 version = "0.1.0"
-description = "Bounded binary readers and human-readable byte formatting"
+description = "Bounded binary readers, endian conversions, and human-readable byte formatting"
+authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage = "https://github.com/Vider06/rust-utils"
+documentation = "https://docs.rs/v06-bytes"
 readme = "README.md"
-keywords = ["binary", "bytes", "parsing", "formatting"]
-categories = ["encoding", "data-structures"]
+keywords = ["binary","bytes","parsing","endian"]
+categories = ["encoding","data-structures"]
 
 [lints]
 workspace = true

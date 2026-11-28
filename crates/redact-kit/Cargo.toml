@@ -1,14 +1,17 @@
 [package]
-name = "redact-kit"
+name = "v06-redact"
 version = "0.1.0"
 description = "Redaction of registered secrets and debug-safe secret wrappers"
+authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage = "https://github.com/Vider06/rust-utils"
+documentation = "https://docs.rs/v06-redact"
 readme = "README.md"
-keywords = ["redaction", "secrets", "logging", "security"]
-categories = ["text-processing", "development-tools"]
+keywords = ["redaction","secrets","logging","security"]
+categories = ["text-processing","development-tools"]
 
 [lints]
 workspace = true

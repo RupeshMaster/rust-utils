@@ -1,14 +1,17 @@
 [package]
-name = "retry-kit"
+name = "v06-retry"
 version = "0.1.0"
-description = "Retry policies with backoff, jitter, and monotonic deadlines"
+description = "Retry policies with bounded attempts, exponential backoff, jitter, and deadlines"
+authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage = "https://github.com/Vider06/rust-utils"
+documentation = "https://docs.rs/v06-retry"
 readme = "README.md"
-keywords = ["retry", "backoff", "reliability", "deadline"]
-categories = ["algorithms", "development-tools"]
+keywords = ["retry","backoff","reliability","deadline"]
+categories = ["algorithms","development-tools"]
 
 [lints]
 workspace = true

@@ -24,14 +24,34 @@ Run the complete local quality gates:
 
 ~~~bash
 cargo fmt --all -- --check
-cargo test --workspace --all-targets
+cargo test --workspace --all-targets --all-features
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo doc --workspace --no-deps --all-features
+python scripts/ci/check-rust-workspace.py
 ~~~
 
-The CI helper `scripts/ci/check-rust-workspace.py` first validates the expected package inventory using Cargo metadata, then runs the four commands above. GitHub Actions executes these gates on Ubuntu, Windows, and macOS. Markdown and workflow syntax are checked in separate jobs.
+The CI helper validates the exact package inventory, tests each crate independently, and runs `cargo package` for every package. The Rust quality matrix executes on Linux, Windows, and macOS.
 
-Clipboard operations are not exercised by tests because hosted CI generally has no interactive desktop session. The clipboard crate is compiled on all three operating systems; runtime behavior should be tested in a real desktop session on each supported backend.
+## Native clipboard integration
+
+The dedicated clipboard matrix uses an independent operating-system client in both directions:
+
+- Linux: Xvfb + `xclip` (X11).
+- macOS: `pbcopy` and `pbpaste`.
+- Windows: `clip.exe` and PowerShell `Get-Clipboard`.
+
+The test requires a native clipboard session and fails if the client cannot exchange the exact text. On Linux, Xvfb supplies a virtual X11 display. These are separate processes sharing the same OS clipboard service; this does not emulate two physical computers or distributed clipboard synchronization.
+
+To run the Linux integration test locally:
+
+~~~bash
+sudo apt-get install xvfb xclip
+RUST_UTILS_CLIPBOARD_INTEGRATION=1 xvfb-run -a cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+~~~
+
+On macOS or Windows, set `RUST_UTILS_CLIPBOARD_INTEGRATION=1` and run the same Cargo test target from an interactive desktop session.
+
+The process-lock tests also launch a separate helper process to contend for the same lock file. This verifies operating-system inter-process locking on the runner, not distributed locking across independent computers or arbitrary network filesystems.
 
 ## Adding dependencies
 

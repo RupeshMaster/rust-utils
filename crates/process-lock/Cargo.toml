@@ -1,14 +1,17 @@
 [package]
-name = "process-lock"
+name = "v06-lock"
 version = "0.1.0"
 description = "Cross-process advisory file locks with bounded acquisition waits"
+authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage = "https://github.com/Vider06/rust-utils"
+documentation = "https://docs.rs/v06-lock"
 readme = "README.md"
-keywords = ["locking", "concurrency", "ipc", "file-lock"]
-categories = ["os", "filesystem"]
+keywords = ["locking","concurrency","ipc","file-lock"]
+categories = ["os","filesystem"]
 
 [lints]
 workspace = true

@@ -1,11 +1,18 @@
-# shutdown-kit
+# v06-shutdown
 
 A small, cloneable shutdown signal for coordinating graceful application termination across threads.
+
+## Install
+
+~~~toml
+[dependencies]
+v06-shutdown = "0.1.0"
+~~~
 
 ## Usage
 
 ~~~rust
-use shutdown_kit::Shutdown;
+use v06_shutdown::Shutdown;
 use std::thread;
 
 let shutdown = Shutdown::new();

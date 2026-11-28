@@ -8,25 +8,28 @@ rust-utils is a Cargo virtual workspace. It groups independent packages under on
 rust-utils/
 ├── .cargo/
 ├── .github/
+│   └── workflows/
 ├── crates/
-│   ├── artifact-guard/
-│   ├── byte-tools/
-│   ├── cmd-runner/
-│   ├── config-tools/
-│   ├── crossclip/
-│   ├── fs-guard/
-│   ├── process-lock/
-│   ├── redact-kit/
-│   ├── retry-kit/
-│   ├── shutdown-kit/
-│   └── system-info/
+│   ├── artifact-guard/  # package v06-artifact
+│   ├── byte-tools/      # package v06-bytes
+│   ├── cmd-runner/      # package v06-runner
+│   ├── config-tools/    # package v06-config
+│   ├── crossclip/       # package v06-clip
+│   ├── fs-guard/        # package v06-fs
+│   ├── process-lock/    # package v06-lock
+│   ├── redact-kit/     # package v06-redact
+│   ├── retry-kit/      # package v06-retry
+│   ├── shutdown-kit/   # package v06-shutdown
+│   └── system-info/    # package v06-system
 ├── docs/
-├── scripts/ci/
+├── scripts/
+│   ├── ci/
+│   └── release/
 ├── Cargo.toml
 └── README.md
 ~~~
 
-Each package owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently.
+Each package owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently. Package IDs use the short v06 namespace; source directories remain descriptive.
 
 ## Package boundaries
 
@@ -49,4 +52,4 @@ Prefer dependencies on established crates.io packages over sibling-crate couplin
 
 ## Release independence
 
-A workspace commit can change several crates, but each crates.io package is published independently. A change to one package must not require downstream users to adopt unrelated workspace packages. The initial packages are versioned `0.1.0`, are not yet published, and require review before release.
+A workspace commit can change several crates, but each crates.io package is published independently. A change to one package must not require downstream users to adopt unrelated workspace packages. Each release tag identifies one package and one exact Cargo.toml version.

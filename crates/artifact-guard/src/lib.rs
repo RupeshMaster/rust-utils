@@ -72,6 +72,19 @@ pub fn sha256_bytes(bytes: &[u8]) -> [u8; 32] {
     Sha256::digest(bytes).into()
 }
 
+/// Return the lowercase hexadecimal SHA-256 digest of an in-memory byte slice.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(64);
+
+    for byte in sha256_bytes(bytes) {
+        output.push(char::from(HEX[usize::from(byte >> 4)]));
+        output.push(char::from(HEX[usize::from(byte & 0x0f)]));
+    }
+
+    output
+}
+
 /// Calculate the SHA-256 digest of a reader, stopping if maximum_bytes is exceeded.
 pub fn sha256_reader<R: Read>(reader: &mut R, maximum_bytes: u64) -> Result<[u8; 32], Error> {
     let mut hasher = Sha256::new();
@@ -105,6 +118,43 @@ pub fn sha256_file(path: impl AsRef<Path>, maximum_bytes: u64) -> Result<[u8; 32
 /// Verify that bytes match the expected SHA-256 digest.
 pub fn verify_sha256(bytes: &[u8], expected: &[u8; 32]) -> Result<(), Error> {
     if &sha256_bytes(bytes) == expected {
+        Ok(())
+    } else {
+        Err(Error::HashMismatch)
+    }
+}
+
+/// Parse a SHA-256 digest from exactly 64 hexadecimal characters.
+pub fn parse_sha256_hex(value: &str) -> Result<[u8; 32], Error> {
+    decode_hex(value)
+}
+
+/// Verify a payload against a lowercase or uppercase hexadecimal SHA-256 digest.
+pub fn verify_sha256_hex(bytes: &[u8], expected_hex: &str) -> Result<(), Error> {
+    let expected = parse_sha256_hex(expected_hex)?;
+    verify_sha256(bytes, &expected)
+}
+
+/// Verify a reader against an expected digest without buffering the whole input.
+pub fn verify_sha256_reader<R: Read>(
+    reader: &mut R,
+    maximum_bytes: u64,
+    expected: &[u8; 32],
+) -> Result<(), Error> {
+    if &sha256_reader(reader, maximum_bytes)? == expected {
+        Ok(())
+    } else {
+        Err(Error::HashMismatch)
+    }
+}
+
+/// Verify a file against an expected digest with an explicit maximum size.
+pub fn verify_sha256_file(
+    path: impl AsRef<Path>,
+    maximum_bytes: u64,
+    expected: &[u8; 32],
+) -> Result<(), Error> {
+    if &sha256_file(path, maximum_bytes)? == expected {
         Ok(())
     } else {
         Err(Error::HashMismatch)
@@ -173,34 +223,63 @@ fn hex_nibble(value: u8) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Error, parse_public_key_hex, parse_signature_hex, sha256_bytes, sha256_reader,
-        verify_ed25519, verify_sha256, version_satisfies,
+        Error, parse_public_key_hex, parse_signature_hex, sha256_bytes, sha256_hex, sha256_reader,
+        verify_ed25519, verify_sha256, verify_sha256_file, verify_sha256_hex, verify_sha256_reader,
+        version_satisfies,
     };
     use std::io::Cursor;
 
     #[test]
-    fn computes_the_standard_sha256_digest() {
-        let digest = sha256_bytes(b"abc");
+    fn computes_and_verifies_standard_sha256_digests() {
         let expected = [
             0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae,
             0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61,
             0xf2, 0x00, 0x15, 0xad,
         ];
 
-        assert_eq!(digest, expected);
+        assert_eq!(sha256_bytes(b"abc"), expected);
+        let expected_hex: String = expected.iter().map(|byte| format!("{byte:02x}")).collect();
+        assert_eq!(sha256_hex(b"abc"), expected_hex);
         verify_sha256(b"abc", &expected).expect("matching digest");
+        verify_sha256_hex(b"abc", &sha256_hex(b"abc")).expect("matching hex digest");
         assert!(matches!(
             verify_sha256(b"abd", &expected),
             Err(Error::HashMismatch)
         ));
+        assert!(matches!(
+            verify_sha256_hex(b"abc", "not-a-digest"),
+            Err(Error::InvalidHex)
+        ));
     }
 
     #[test]
-    fn bounded_reader_rejects_oversized_input() {
+    fn bounded_streaming_hash_and_verification_reject_oversized_input() {
         let mut input = Cursor::new(b"12345");
-
         assert!(matches!(
             sha256_reader(&mut input, 4),
+            Err(Error::TooLarge { maximum: 4 })
+        ));
+
+        let mut valid = Cursor::new(b"abc");
+        verify_sha256_reader(&mut valid, 3, &sha256_bytes(b"abc"))
+            .expect("matching streaming digest");
+
+        let mut too_large = Cursor::new(b"12345");
+        assert!(matches!(
+            verify_sha256_reader(&mut too_large, 4, &sha256_bytes(b"1234")),
+            Err(Error::TooLarge { maximum: 4 })
+        ));
+    }
+
+    #[test]
+    fn verifies_files_with_a_size_limit() {
+        let file = tempfile::NamedTempFile::new().expect("temporary file");
+        std::fs::write(file.path(), b"artifact").expect("write fixture");
+
+        verify_sha256_file(file.path(), 8, &sha256_bytes(b"artifact"))
+            .expect("matching file digest");
+        assert!(matches!(
+            verify_sha256_file(file.path(), 4, &sha256_bytes(b"artifact")),
             Err(Error::TooLarge { maximum: 4 })
         ));
     }
@@ -225,5 +304,9 @@ mod tests {
     fn parses_semver_requirements() {
         assert!(version_satisfies("1.4.2", "^1.4").expect("valid version and requirement"));
         assert!(!version_satisfies("2.0.0", "^1.4").expect("valid version and requirement"));
+        assert!(matches!(
+            version_satisfies("not-a-version", "^1.4"),
+            Err(Error::InvalidVersion)
+        ));
     }
 }
