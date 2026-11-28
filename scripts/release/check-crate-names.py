@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check all short v06 package names against the live crates.io registry."""
+"""Check all rsutil package names against the live crates.io registry."""
 
 from __future__ import annotations
 
