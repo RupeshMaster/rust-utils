@@ -1,32 +1,39 @@
 # rsutil-shutdown
 
-A small, cloneable shutdown signal for coordinating graceful application termination across threads.
+A cloneable thread-safe cooperative shutdown signal. Components share clones; a request wakes all current waiters.
 
 ## Install
 
 ~~~toml
 [dependencies]
-rsutil-shutdown = "0.1.0"
+rsutil-shutdown = "0.1"
 ~~~
+
+## Public API
+
+Shutdown::new() or Default creates a signal initially false. Clone shares the same signal. request() returns true only for the first request and wakes all waiters. is_requested() checks state. wait() blocks until requested. wait_timeout(duration) returns true if requested before timeout, otherwise false.
 
 ## Usage
 
 ~~~rust
 use rsutil_shutdown::Shutdown;
 use std::thread;
+use std::time::Duration;
 
-let shutdown = Shutdown::new();
-let worker_signal = shutdown.clone();
-
-let worker = thread::spawn(move || {
-    worker_signal.wait();
-    // Finish current work and release resources.
-});
-
-shutdown.request();
-worker.join().expect("worker exits");
+fn main() {
+    let shutdown = Shutdown::new();
+    let worker_signal = shutdown.clone();
+    let worker = thread::spawn(move || {
+        while !worker_signal.wait_timeout(Duration::from_millis(250)) {
+            // Cooperative work/checkpoint.
+        }
+        // Release resources and exit.
+    });
+    shutdown.request();
+    worker.join().expect("worker exits");
+}
 ~~~
 
-The crate does not install operating-system signal handlers. Applications can connect Ctrl-C or service-manager signals to Shutdown::request using their preferred platform integration.
+## Errors and recovery
 
-MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.
+There is no crate-specific Result/error API. Poisoned internal mutexes are recovered. If a waiter does not stop, ensure it uses a clone of the same signal and that request() is called. The signal does not forcibly cancel threads or interrupt arbitrary blocking I/O.

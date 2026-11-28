@@ -1,32 +1,23 @@
 # Crates
 
-This directory contains the independently versioned Rust packages that make up rust-utils. Package IDs use the short `rsutil-` namespace; source directories retain descriptive names.
+Eleven independently versioned Cargo packages make up rust-utils. Package names use the rsutil- namespace; source directories use descriptive names.
 
-## Initial crate set
+| Package | Source directory | Responsibility | API guide |
+| --- | --- | --- | --- |
+| rsutil-artifact | artifact-guard | SHA-256, Ed25519, SemVer | [README](artifact-guard/README.md) |
+| rsutil-bytes | byte-tools | Bounded binary reads, byte formatting | [README](byte-tools/README.md) |
+| rsutil-runner | cmd-runner | Controlled child processes | [README](cmd-runner/README.md) |
+| rsutil-config | config-tools | Environment parsing and validation | [README](config-tools/README.md) |
+| rsutil-clip | crossclip | Desktop text clipboard | [README](crossclip/README.md) |
+| rsutil-fs | fs-guard | Atomic writes, bounded reads, path validation | [README](fs-guard/README.md) |
+| rsutil-lock | process-lock | Cross-process advisory locks | [README](process-lock/README.md) |
+| rsutil-redact | redact-kit | Secret wrappers and redaction | [README](redact-kit/README.md) |
+| rsutil-retry | retry-kit | Retry policies and backoff | [README](retry-kit/README.md) |
+| rsutil-shutdown | shutdown-kit | Cooperative shutdown | [README](shutdown-kit/README.md) |
+| rsutil-system | system-info | System information snapshots | [README](system-info/README.md) |
 
-| Package | Source directory | Responsibility |
-| --- | --- | --- |
-| `rsutil-clip` | `crossclip` | Clipboard text operations across desktop platforms |
-| `rsutil-bytes` | `byte-tools` | Bounded binary reads, endian conversions, and byte formatting |
-| `rsutil-fs` | `fs-guard` | Atomic file replacement, bounded reads, and safe path validation |
-| `rsutil-runner` | `cmd-runner` | Child-process execution with timeouts and bounded output |
-| `rsutil-lock` | `process-lock` | Cross-process advisory file locking |
-| `rsutil-system` | `system-info` | OS, host, CPU, and memory snapshots |
-| `rsutil-shutdown` | `shutdown-kit` | Cooperative shutdown coordination |
-| `rsutil-retry` | `retry-kit` | Retry policies, jittered backoff, and deadlines |
-| `rsutil-config` | `config-tools` | Environment parsing and configuration validation |
-| `rsutil-redact` | `redact-kit` | Registered-secret redaction and secret wrappers |
-| `rsutil-artifact` | `artifact-guard` | SHA-256, Ed25519 signature, and SemVer verification |
-
-Every crate is an independent Cargo package with its own manifest, source, README, tests, and version. The initial package version is `0.1.0`. Releases are published one package at a time.
+Each crate README is its quick-start and API guide: installation, public entry points, error categories, examples, and known limitations.
 
 ## Adding a crate
 
-1. Confirm that the proposed functionality is useful outside one application.
-2. Check whether an established crate already solves the problem well.
-3. Read the [crate design guidelines](../docs/CRATE_GUIDELINES.md).
-4. Create a focused package under this directory and add it to the root workspace.
-5. Add tests, examples, API documentation, and a changelog entry.
-6. Update the root README and roadmap.
-
-Do not add placeholder packages or reserve names without an implementation. Each package should be independently useful before it is considered for publication.
+Confirm the functionality is reusable and not already served well by an established dependency. Follow [crate design guidelines](../docs/CRATE_GUIDELINES.md), add tests and a complete README, then update the workspace, catalogue, roadmap, and changelog. Do not add placeholder packages.

@@ -1,34 +1,34 @@
 # Contributing
 
-Thank you for considering a contribution to rust-utils. This project values small, well-defined changes and libraries that are useful beyond a single application.
+Thank you for contributing to rust-utils. The project values focused, reusable libraries and small, reviewable changes.
 
 ## Before opening a pull request
 
-1. Check existing crates and open issues to avoid duplicating work.
+1. Check existing crates and issues for duplicate functionality.
 2. Keep the change focused and explain the problem it solves.
-3. Follow the [crate design guidelines](docs/CRATE_GUIDELINES.md).
-4. Add or update tests for behavior, edge cases, and failures.
-5. Update documentation and the changelog when behavior or public APIs change.
+3. Follow [crate design guidelines](docs/CRATE_GUIDELINES.md).
+4. Add tests for behavior, edge cases, and failure paths.
+5. Update the affected crate README, workspace documentation, and changelog when behavior or public APIs change.
 6. Run the relevant checks from [the development guide](docs/DEVELOPMENT.md).
-7. Never commit credentials, private keys, local configuration, generated build output, or personal data.
+7. Never commit credentials, private keys, local configuration, build output, or personal data.
 
 ## Pull requests
 
-Describe the problem, approach, public API or compatibility changes, validation actually performed, and platform-specific behavior. Use a branch and open a pull request against main. Keep changes reasonably small. Never claim that a check passed unless it was actually run.
+Open a branch and target main. Describe the problem, implementation, public API/compatibility impact, actual validation performed, and platform-specific behavior. Never state that a check passed unless it was run successfully.
 
 ## Code expectations
 
-- Prefer safe Rust; justify any use of unsafe with a local safety explanation.
-- Avoid unnecessary dependencies.
+- Prefer safe Rust; justify unsafe code with a local safety explanation.
+- Avoid unnecessary dependencies and hidden global state.
 - Do not silently swallow errors or turn failure into success.
 - Keep platform-specific code behind explicit, documented boundaries.
-- Avoid hidden global state and surprising process, filesystem, or network side effects.
+- Avoid surprising process, filesystem, or network side effects.
 - Public items need useful rustdoc.
-- Tests must be deterministic and must not depend on network access.
+- Tests should be deterministic and should not require network access.
 
 ## Documentation
 
-Keep crate-specific usage and API details close to the crate. Put workspace-wide policy in docs/ and link to it rather than duplicating it.
+Every crate must have a README beside its Cargo.toml. It must explain purpose, installation, exact public API, usage, errors/recovery (or explicitly state that the API is infallible), and limitations. See [crate guidelines](docs/CRATE_GUIDELINES.md).
 
 ## Licensing
 

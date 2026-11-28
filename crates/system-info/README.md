@@ -1,29 +1,37 @@
 # rsutil-system
 
-A compact snapshot of operating-system, host, CPU, and memory information.
+Collects a best-effort point-in-time snapshot of operating-system, host, CPU, and memory information.
 
 ## Install
 
 ~~~toml
 [dependencies]
-rsutil-system = "0.1.0"
+rsutil-system = "0.1"
 ~~~
+
+## Public API
+
+`snapshot() -> SystemSnapshot` returns public fields: os_name, os_version, kernel_version, host_name (all `Option<String>`); architecture (String); logical_cpu_count (usize, fallback 1); physical_core_count (`Option<usize>`); total_memory_bytes and available_memory_bytes (`Option<u64>`).
+
+Unavailable or unsupported metadata is None. Memory data is collected best-effort; this is a snapshot, not a continuously refreshed monitor.
 
 ## Usage
 
 ~~~rust
-let info = rsutil_system::snapshot();
-println!(
-    "{} on {} ({} logical CPUs)",
-    info.os_name.as_deref().unwrap_or("unknown OS"),
-    info.host_name.as_deref().unwrap_or("unknown host"),
-    info.logical_cpu_count,
-);
-if let Some(total) = info.total_memory_bytes {
-    println!("RAM: {total} bytes");
+use rsutil_system::snapshot;
+
+fn main() {
+    let info = snapshot();
+    println!("{} / {} logical CPUs", info.architecture, info.logical_cpu_count);
+    if let Some(name) = info.os_name {
+        println!("OS: {name}");
+    }
+    if let Some(total) = info.total_memory_bytes {
+        println!("RAM: {total} bytes");
+    }
 }
 ~~~
 
-Values that cannot be retrieved are represented as None; the crate does not invent fallback values. A snapshot refreshes memory information when the platform backend is available. CPU usage sampling is intentionally outside this one-shot API.
+## Errors and recovery
 
-MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.
+The API does not return Result and has no crate-specific error. Missing backend/OS fields are represented as None; logical CPU count falls back to one if unavailable. Check container visibility and OS permissions when values are absent. Resource values vary by platform and container limits; do not treat this snapshot as a security boundary or guaranteed capacity.

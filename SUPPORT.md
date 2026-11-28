@@ -9,10 +9,10 @@ Before asking for help:
 
 ## Bug reports
 
-Open a GitHub issue with the crate name and version, Rust version and target triple, operating system, a minimal reproduction, expected and actual behavior, and relevant error output with secrets removed.
+Open a GitHub issue with the crate name/version, Rust version and target triple, operating system, minimal reproduction, expected and actual behavior, and relevant error output with secrets removed.
 
 Do not use public issues for security vulnerabilities. Follow [SECURITY.md](SECURITY.md) instead.
 
-## Questions
+## Usage questions
 
-Use GitHub Discussions if enabled for the repository; otherwise open a clearly titled issue for a concrete documentation or usage problem.
+Use GitHub Discussions if enabled. Otherwise, open a clearly titled issue for a concrete documentation or usage problem. Include the exact API call and error variant, and avoid posting tokens, private keys, or environment dumps.

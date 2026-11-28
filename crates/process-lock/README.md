@@ -1,31 +1,37 @@
 # rsutil-lock
 
-Cross-process advisory file locks using the operating system's file-locking facilities.
+Exclusive advisory file locks shared by processes on the same host, with a bounded acquisition timeout.
 
 ## Install
 
 ~~~toml
 [dependencies]
-rsutil-lock = "0.1.0"
+rsutil-lock = "0.1"
 ~~~
+
+## Public API
+
+FileLock::acquire(path, timeout) opens/creates the lock file and waits for an exclusive OS lock. path() returns the path. unlock(self) releases explicitly; dropping the value closes the handle and releases the OS lock. Error variants: Io(io::Error), TimedOut { path }. Parent directory must exist. Zero timeout makes one immediate acquisition attempt.
 
 ## Usage
 
 ~~~rust
-use std::time::Duration;
 use rsutil_lock::FileLock;
+use std::time::Duration;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let lock = FileLock::acquire("state/service.lock", Duration::from_secs(2))?;
-    // The lock is held for this scope.
-    println!("lock held at {}", lock.path().display());
-    drop(lock);
+    let lock = FileLock::acquire("/var/lib/my-app/update.lock", Duration::from_secs(5))?;
+    println!("holding {}", lock.path().display());
+    lock.unlock()?;
     Ok(())
 }
 ~~~
 
-The parent directory must already exist. Lock files should not be removed or replaced while a lock is held. Locks are advisory: all cooperating processes must use the same locking protocol. The operating system releases the lock when the file handle is closed, including after process termination.
+## Errors and recovery
 
-This is an inter-process lock, not a distributed lock service. Cross-host behavior depends on the shared filesystem and its lock semantics; network filesystems must be validated separately before relying on them.
+| Error | Meaning | Recovery |
+| --- | --- | --- |
+| Io(source) | Open or OS lock operation failed. | Check parent directory, permissions, filesystem support, and OS error. |
+| TimedOut { path } | Another process held the lock until timeout. | Inspect holder, wait/retry, or increase timeout if appropriate. |
 
-MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.
+This is advisory, not mandatory access control. Cooperating processes must use the same stable path and protocol. Do not assume identical guarantees on all network filesystems or across hosts. Do not delete/recreate a lock file while processes may use it.
