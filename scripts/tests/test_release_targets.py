@@ -41,6 +41,7 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
             {target["name"] for target in targets},
             set(select_release_targets.PACKAGES.values()),
         )
+        self.assertTrue(all(target["tag"].startswith("rsutil-") for target in targets))
 
     def test_selected_includes_only_checked_crates(self) -> None:
         targets = select_release_targets.select_targets(
@@ -49,6 +50,10 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         self.assertEqual(
             [target["name"] for target in targets],
             ["v06-bytes", "v06-clip"],
+        )
+        self.assertEqual(
+            [target["tag"] for target in targets],
+            ["rsutil-bytes-v0.1.0", "rsutil-clip-v0.1.0"],
         )
 
     def test_selected_requires_at_least_one_checkbox(self) -> None:
@@ -65,19 +70,26 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         targets = select_release_targets.select_targets(
             {
                 "EVENT_NAME": "push",
-                "REF_NAME": "v06-bytes-v0.1.0",
+                "REF_NAME": "rsutil-bytes-v0.1.0",
             },
             METADATA,
         )
         self.assertEqual(
             targets,
-            [{"name": "v06-bytes", "version": "0.1.0", "tag": "v06-bytes-v0.1.0"}],
+            [{"name": "v06-bytes", "version": "0.1.0", "tag": "rsutil-bytes-v0.1.0"}],
         )
+
+    def test_legacy_personal_prefix_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "invalid or unknown"):
+            select_release_targets.select_targets(
+                {"EVENT_NAME": "push", "REF_NAME": "v06-bytes-v0.1.0"},
+                METADATA,
+            )
 
     def test_tag_version_must_match_manifest(self) -> None:
         with self.assertRaisesRegex(ValueError, "does not match"):
             select_release_targets.select_targets(
-                {"EVENT_NAME": "push", "REF_NAME": "v06-bytes-v0.2.0"},
+                {"EVENT_NAME": "push", "REF_NAME": "rsutil-bytes-v0.2.0"},
                 METADATA,
             )
 
