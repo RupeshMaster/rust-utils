@@ -147,7 +147,11 @@ mod tests {
         let path = directory.path().join("worker.lock");
         let ready = directory.path().join("worker.ready");
 
-        let mut child = Command::new(std::env::current_exe().expect("test executable"))
+        // nosemgrep: rust.lang.security.current-exe.current-exe
+        // This is test-only: it relaunches the test harness as a separate process
+        // to verify OS lock contention. Production code never consults this path.
+        let test_executable = std::env::current_exe().expect("test executable");
+        let mut child = Command::new(test_executable)
             .args(["--exact", "tests::child_process_lock_helper", "--nocapture"])
             .env(HELPER_PATH_ENV, &path)
             .env(HELPER_READY_ENV, &ready)
