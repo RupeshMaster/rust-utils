@@ -39,8 +39,13 @@ fn copies_and_pastes_with_an_independent_native_client() {
     loop {
         if let Ok(value) = clipboard.get_text() {
             if value == external_text {
-                let status = external_writer.wait().expect("wait for native clipboard writer");
-                assert!(status.success(), "native clipboard writer exited with {status}");
+                let status = external_writer
+                    .wait()
+                    .expect("wait for native clipboard writer");
+                assert!(
+                    status.success(),
+                    "native clipboard writer exited with {status}"
+                );
                 assert_eq!(value, external_text);
                 return;
             }
