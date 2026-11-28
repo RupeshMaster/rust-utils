@@ -4,8 +4,8 @@ use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::io::{self, Read};
 use std::path::PathBuf;
-use std::process::{Command, ExitStatus, Stdio};
-use std::thread;
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 /// A process execution request.
@@ -206,75 +206,127 @@ impl Runner {
 
     /// Spawn and supervise a process according to the request.
     pub fn run(&self, spec: CommandSpec) -> Result<CommandOutput, RunError> {
-        let mut command = Command::new(&spec.program);
-        command
-            .args(&spec.args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+        let mut child = spawn_process(&spec)?;
+        let (stdout_reader, stderr_reader) =
+            start_output_readers(&mut child, spec.maximum_output_bytes)?;
 
-        if let Some(directory) = &spec.current_dir {
-            command.current_dir(directory);
-        }
-        if spec.clear_environment {
-            command.env_clear();
-        }
-        command.envs(spec.environment.iter().cloned());
-        for key in &spec.removed_environment {
-            command.env_remove(key);
-        }
-
-        let mut child = command.spawn().map_err(RunError::Spawn)?;
-        let stdout = child.stdout.take().ok_or(RunError::PipeUnavailable)?;
-        let stderr = child.stderr.take().ok_or(RunError::PipeUnavailable)?;
-        let output_limit = spec.maximum_output_bytes;
-        let stdout_reader = thread::spawn(move || read_capped(stdout, output_limit));
-        let stderr_reader = thread::spawn(move || read_capped(stderr, output_limit));
-
-        let started = Instant::now();
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(status)) => break status,
-                Ok(None) => {
-                    let elapsed = started.elapsed();
-                    if elapsed >= spec.timeout {
-                        child.kill().map_err(RunError::Terminate)?;
-                        let _ = child.wait();
-                        let _ = stdout_reader.join();
-                        let _ = stderr_reader.join();
-                        return Err(RunError::TimedOut {
-                            timeout: spec.timeout,
-                        });
-                    }
-
-                    let remaining = spec.timeout.saturating_sub(elapsed);
-                    thread::sleep(spec.poll_interval.min(remaining));
-                }
-                Err(error) => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(RunError::Wait(error));
-                }
+        let status = match wait_for_exit(&mut child, spec.timeout, spec.poll_interval) {
+            Ok(status) => status,
+            Err(error) => {
+                let _ = stdout_reader.join();
+                let _ = stderr_reader.join();
+                return Err(error);
             }
         };
 
-        let (stdout, stdout_truncated) = stdout_reader
-            .join()
-            .map_err(|_| RunError::ReaderPanicked)?
-            .map_err(RunError::OutputRead)?;
-        let (stderr, stderr_truncated) = stderr_reader
-            .join()
-            .map_err(|_| RunError::ReaderPanicked)?
-            .map_err(RunError::OutputRead)?;
-
-        Ok(CommandOutput {
-            status,
-            stdout,
-            stderr,
-            stdout_truncated,
-            stderr_truncated,
-        })
+        collect_output(status, stdout_reader, stderr_reader)
     }
+}
+
+fn spawn_process(spec: &CommandSpec) -> Result<Child, RunError> {
+    let mut command = Command::new(&spec.program);
+    command
+        .args(&spec.args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    if let Some(directory) = &spec.current_dir {
+        command.current_dir(directory);
+    }
+    if spec.clear_environment {
+        command.env_clear();
+    }
+    command.envs(spec.environment.iter().cloned());
+    for key in &spec.removed_environment {
+        command.env_remove(key);
+    }
+
+    command.spawn().map_err(RunError::Spawn)
+}
+
+type OutputReader = JoinHandle<io::Result<(Vec<u8>, bool)>>;
+
+fn start_output_readers(
+    child: &mut Child,
+    maximum: usize,
+) -> Result<(OutputReader, OutputReader), RunError> {
+    let Some(stdout) = child.stdout.take() else {
+        terminate_child(child);
+        return Err(RunError::PipeUnavailable);
+    };
+    let Some(stderr) = child.stderr.take() else {
+        terminate_child(child);
+        return Err(RunError::PipeUnavailable);
+    };
+
+    let stdout_reader = thread::spawn(move || read_capped(stdout, maximum));
+    let stderr_reader = thread::spawn(move || read_capped(stderr, maximum));
+    Ok((stdout_reader, stderr_reader))
+}
+
+fn wait_for_exit(
+    child: &mut Child,
+    timeout: Duration,
+    poll_interval: Duration,
+) -> Result<ExitStatus, RunError> {
+    let started = Instant::now();
+
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Ok(status),
+            Ok(None) => {
+                let elapsed = started.elapsed();
+                if elapsed >= timeout {
+                    let kill_result = child.kill();
+                    let wait_result = child.wait();
+                    if let Err(error) = kill_result {
+                        if let Err(wait_error) = wait_result {
+                            return Err(RunError::Wait(wait_error));
+                        }
+                        return Err(RunError::Terminate(error));
+                    }
+                    wait_result.map_err(RunError::Wait)?;
+                    return Err(RunError::TimedOut { timeout });
+                }
+
+                let remaining = timeout.saturating_sub(elapsed);
+                thread::sleep(poll_interval.min(remaining));
+            }
+            Err(error) => {
+                terminate_child(child);
+                return Err(RunError::Wait(error));
+            }
+        }
+    }
+}
+
+fn terminate_child(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn collect_output(
+    status: ExitStatus,
+    stdout_reader: OutputReader,
+    stderr_reader: OutputReader,
+) -> Result<CommandOutput, RunError> {
+    let (stdout, stdout_truncated) = stdout_reader
+        .join()
+        .map_err(|_| RunError::ReaderPanicked)?
+        .map_err(RunError::OutputRead)?;
+    let (stderr, stderr_truncated) = stderr_reader
+        .join()
+        .map_err(|_| RunError::ReaderPanicked)?
+        .map_err(RunError::OutputRead)?;
+
+    Ok(CommandOutput {
+        status,
+        stdout,
+        stderr,
+        stdout_truncated,
+        stderr_truncated,
+    })
 }
 
 fn read_capped<R: Read>(mut reader: R, maximum: usize) -> io::Result<(Vec<u8>, bool)> {
