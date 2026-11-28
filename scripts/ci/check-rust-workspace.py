@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import json
-import subprocess
+import os
+import shutil
+import subprocess  # nosec B404 - this CI helper invokes fixed Cargo subcommands without a shell
 import sys
+from pathlib import Path
 
 EXPECTED_PACKAGES = {
     "v06-artifact",
@@ -21,18 +24,47 @@ EXPECTED_PACKAGES = {
     "v06-system",
 }
 
-
-def run(command: list[str]) -> None:
-    print("+", " ".join(command), flush=True)
-    subprocess.run(command, check=True)
+ALLOWED_CARGO_COMMANDS = {"metadata", "fmt", "test", "package", "clippy", "doc"}
 
 
-def inspect_workspace() -> list[str]:
-    result = subprocess.run(
-        ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+def resolve_cargo() -> str:
+    """Resolve Cargo through the runner's trusted PATH, preserving rustup proxy names."""
+    executable = shutil.which("cargo")
+    if executable is None:
+        raise RuntimeError("cargo executable was not found on PATH")
+    # abspath makes the executable path explicit but intentionally does not resolve
+    # symlinks: rustup dispatches its proxy by the name 'cargo'.
+    return os.path.abspath(executable)
+
+
+def run_cargo(
+    cargo_executable: str,
+    arguments: list[str],
+    *,
+    capture_output: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    """Run a fixed Cargo command; package names are checked against the workspace allow-list."""
+    if not arguments or arguments[0] not in ALLOWED_CARGO_COMMANDS:
+        raise RuntimeError("refusing an unsupported Cargo subcommand")
+
+    command = [cargo_executable, *arguments]
+    print("+", " ".join(["cargo", *arguments]), flush=True)
+    # This subprocess call is intentional: arguments are built in this script,
+    # package IDs come only from EXPECTED_PACKAGES, and shell parsing is disabled.
+    return subprocess.run(  # noqa: S603  # nosec B603
+        command,
         check=True,
-        capture_output=True,
+        capture_output=capture_output,
         text=True,
+        shell=False,
+    )
+
+
+def inspect_workspace(cargo_executable: str) -> list[str]:
+    result = run_cargo(
+        cargo_executable,
+        ["metadata", "--no-deps", "--format-version", "1"],
+        capture_output=True,
     )
     metadata = json.loads(result.stdout)
     actual = {
@@ -69,29 +101,27 @@ def inspect_workspace() -> list[str]:
 
 
 def main() -> int:
-    packages = inspect_workspace()
-    run(["cargo", "fmt", "--all", "--", "--check"])
+    cargo_executable = resolve_cargo()
+    packages = inspect_workspace(cargo_executable)
+    run_cargo(cargo_executable, ["fmt", "--all", "--", "--check"])
 
     for package in packages:
+        # inspect_workspace() requires exact equality with EXPECTED_PACKAGES.
+        if package not in EXPECTED_PACKAGES:
+            raise RuntimeError(f"refusing unrecognized Cargo package: {package}")
         print(f"\n=== Tests: {package} ===", flush=True)
-        run(
-            [
-                "cargo",
-                "test",
-                "--package",
-                package,
-                "--all-targets",
-                "--all-features",
-            ]
+        run_cargo(
+            cargo_executable,
+            ["test", "--package", package, "--all-targets", "--all-features"],
         )
 
     for package in packages:
         print(f"\n=== Package verification: {package} ===", flush=True)
-        run(["cargo", "package", "--package", package])
+        run_cargo(cargo_executable, ["package", "--package", package])
 
-    run(
+    run_cargo(
+        cargo_executable,
         [
-            "cargo",
             "clippy",
             "--workspace",
             "--all-targets",
@@ -99,9 +129,9 @@ def main() -> int:
             "--",
             "-D",
             "warnings",
-        ]
+        ],
     )
-    run(["cargo", "doc", "--workspace", "--no-deps", "--all-features"])
+    run_cargo(cargo_executable, ["doc", "--workspace", "--no-deps", "--all-features"])
     return 0
 
 
@@ -113,7 +143,7 @@ if __name__ == "__main__":
             f"Workspace quality gate failed with exit code {error.returncode}",
             file=sys.stderr,
         )
-        raise SystemExit(error.returncode)
+        raise SystemExit(error.returncode) from error
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"Workspace validation failed: {error}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from error
