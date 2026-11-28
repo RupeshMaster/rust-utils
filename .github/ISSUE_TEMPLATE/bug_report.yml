@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem in a crate or repository workflow.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: crate
+    attributes:
+      label: Crate and version
+      description: Which crate and version are affected?
+      placeholder: crate-name 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: rust
+    attributes:
+      label: Rust version
+      placeholder: rustc 1.xx.x
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and target
+      placeholder: Linux x86_64-unknown-linux-gnu
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include a small code sample or clear reproduction steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+[workspace]
+resolver = "3"
+members = []
+
+[workspace.metadata.rust-utils]
+repository = "https://github.com/Vider06/rust-utils"
+description = "Focused, reusable Rust utility crates"
+license = "Apache-2.0"
