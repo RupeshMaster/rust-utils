@@ -103,7 +103,13 @@ impl FileLock {
 #[cfg(test)]
 mod tests {
     use super::{Error, FileLock};
-    use std::time::Duration;
+    use std::fs;
+    use std::process::Command;
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    const HELPER_PATH_ENV: &str = "RUST_UTILS_PROCESS_LOCK_HELPER_PATH";
+    const HELPER_READY_ENV: &str = "RUST_UTILS_PROCESS_LOCK_HELPER_READY";
 
     #[test]
     fn creates_lock_file_and_holds_handle() {
@@ -118,15 +124,48 @@ mod tests {
     }
 
     #[test]
-    fn reports_a_contended_lock_after_timeout() {
+    fn reports_a_contended_lock_after_timeout_across_processes() {
         let directory = tempfile::tempdir().expect("temporary directory");
         let path = directory.path().join("worker.lock");
-        let first = FileLock::acquire(&path, Duration::from_secs(1)).expect("first lock");
+        let ready = directory.path().join("worker.ready");
 
-        let result = FileLock::acquire(&path, Duration::from_millis(20));
-        assert!(matches!(result, Err(Error::TimedOut { .. })));
+        let mut child = Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "tests::child_process_lock_helper", "--nocapture"])
+            .env(HELPER_PATH_ENV, &path)
+            .env(HELPER_READY_ENV, &ready)
+            .spawn()
+            .expect("spawn lock holder");
 
-        drop(first);
-        assert!(FileLock::acquire(&path, Duration::from_secs(1)).is_ok());
+        let ready_deadline = Instant::now() + Duration::from_secs(5);
+        while !ready.exists() && Instant::now() < ready_deadline {
+            if let Some(status) = child.try_wait().expect("check helper process") {
+                panic!("lock helper exited before acquiring the lock: {status}");
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+
+        assert!(ready.exists(), "lock helper did not acquire the lock in time");
+
+        let result = FileLock::acquire(&path, Duration::from_millis(80));
+        assert!(
+            matches!(result, Err(Error::TimedOut { .. })),
+            "expected a timeout while another process holds the lock, got {result:?}"
+        );
+
+        let status = child.wait().expect("wait for lock helper");
+        assert!(status.success(), "lock helper failed: {status}");
+    }
+
+    #[test]
+    fn child_process_lock_helper() {
+        let Some(path) = std::env::var_os(HELPER_PATH_ENV) else {
+            return;
+        };
+        let ready = std::env::var_os(HELPER_READY_ENV).expect("helper ready path");
+
+        let lock = FileLock::acquire(path, Duration::from_secs(2)).expect("helper acquires lock");
+        fs::write(ready, b"ready").expect("write ready marker");
+        thread::sleep(Duration::from_millis(500));
+        drop(lock);
     }
 }
