@@ -87,7 +87,7 @@ def main() -> int:
 
     for package in packages:
         print(f"\n=== Package verification: {package} ===", flush=True)
-        run(["cargo", "package", "--dry-run", "--package", package])
+        run(["cargo", "package", "--package", package])
 
     run(
         [
