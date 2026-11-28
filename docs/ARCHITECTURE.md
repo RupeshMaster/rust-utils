@@ -10,17 +10,17 @@ rust-utils/
 ├── .github/
 │   └── workflows/
 ├── crates/
-│   ├── artifact-guard/  # package v06-artifact
-│   ├── byte-tools/      # package v06-bytes
-│   ├── cmd-runner/      # package v06-runner
-│   ├── config-tools/    # package v06-config
-│   ├── crossclip/       # package v06-clip
-│   ├── fs-guard/        # package v06-fs
-│   ├── process-lock/    # package v06-lock
-│   ├── redact-kit/     # package v06-redact
-│   ├── retry-kit/      # package v06-retry
-│   ├── shutdown-kit/   # package v06-shutdown
-│   └── system-info/    # package v06-system
+│   ├── artifact-guard/  # package rsutil-artifact
+│   ├── byte-tools/      # package rsutil-bytes
+│   ├── cmd-runner/      # package rsutil-runner
+│   ├── config-tools/    # package rsutil-config
+│   ├── crossclip/       # package rsutil-clip
+│   ├── fs-guard/        # package rsutil-fs
+│   ├── process-lock/    # package rsutil-lock
+│   ├── redact-kit/     # package rsutil-redact
+│   ├── retry-kit/      # package rsutil-retry
+│   ├── shutdown-kit/   # package rsutil-shutdown
+│   └── system-info/    # package rsutil-system
 ├── docs/
 ├── scripts/
 │   ├── ci/
