@@ -1,61 +1,99 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-# This workflow checks out code, performs a Codacy security scan
-# and integrates the results with the
-# GitHub Advanced Security code scanning feature.  For more information on
-# the Codacy security scan action usage and parameters, see
-# https://github.com/codacy/codacy-analysis-cli-action.
-# For more information on Codacy Analysis CLI in general, see
-# https://github.com/codacy/codacy-analysis-cli.
-
 name: Codacy Security Scan
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    # The branches below must be a subset of the branches above
-    branches: [ "main" ]
+    branches: [main]
   schedule:
-    - cron: '32 23 * * 4'
+    - cron: "32 23 * * 4"
 
 permissions:
   contents: read
 
 jobs:
   codacy-security-scan:
-    permissions:
-      contents: read # for actions/checkout to fetch code
-      security-events: write # for github/codeql-action/upload-sarif to upload SARIF results
-      actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
     name: Codacy Security Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      # Checkout the repository to the GitHub Actions runner
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v7
 
-      # Execute Codacy Analysis CLI and generate a SARIF output with the security issues identified during the analysis
+      # Pin the maintained npm-based Codacy Analysis CLI action to v1.0.0.
+      # This immutable commit SHA prevents a moved tag from changing the code.
       - name: Run Codacy Analysis CLI
-        uses: codacy/codacy-analysis-cli-action@d840f886c4bd4edc059706d09c6a1586111c540b
+        id: codacy
+        uses: codacy/analysis-cli-action@5232ed30dc14ee9c2ebce29ebf47b60836b878a8 # v1.0.0
         with:
-          # Check https://github.com/codacy/codacy-analysis-cli#project-token to get your project token from your Codacy repository
-          # You can also omit the token and run the tools that support default configurations
           project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
+          config-source: auto
+          install-dependencies: true
           verbose: true
-          output: results.sarif
-          format: sarif
-          # Adjust severity of non-security issues
-          gh-code-scanning-compat: true
-          # Force 0 exit code to allow SARIF file generation
-          # This will handover control about PR rejection to the GitHub side
-          max-allowed-issues: 2147483647
 
-      # Upload the SARIF file generated in the previous step
-      - name: Upload SARIF results file
-        uses: github/codeql-action/upload-sarif@v3
+      # Reject absent, empty, or structurally invalid SARIF before upload.
+      # An empty results array is valid; an empty runs array is not.
+      - name: Validate SARIF report
+        env:
+          SARIF_REPORT: ${{ steps.codacy.outputs.report }}
+          CODACY_ISSUES: ${{ steps.codacy.outputs.issues }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report_name = os.environ.get("SARIF_REPORT", "")
+          if not report_name:
+              sys.exit("Codacy did not provide a SARIF report path.")
+
+          report_path = Path(report_name)
+          if not report_path.is_file():
+              sys.exit(f"Codacy SARIF report does not exist: {report_path}")
+
+          try:
+              with report_path.open(encoding="utf-8") as report_file:
+                  sarif = json.load(report_file)
+          except (OSError, UnicodeError, json.JSONDecodeError) as error:
+              sys.exit(f"Codacy SARIF report is unreadable or invalid JSON: {error}")
+
+          if not isinstance(sarif, dict) or sarif.get("version") != "2.1.0":
+              sys.exit("Codacy SARIF report must declare SARIF version 2.1.0.")
+
+          runs = sarif.get("runs")
+          if not isinstance(runs, list) or not runs:
+              sys.exit("Codacy SARIF report contains no analysis runs; refusing upload.")
+
+          total_results = 0
+          for index, run in enumerate(runs, start=1):
+              if not isinstance(run, dict):
+                  sys.exit(f"SARIF run {index} is not an object.")
+
+              driver = run.get("tool", {}).get("driver", {})
+              if not isinstance(driver.get("name"), str) or not driver["name"].strip():
+                  sys.exit(f"SARIF run {index} has no tool.driver.name.")
+
+              results = run.get("results", [])
+              if not isinstance(results, list):
+                  sys.exit(f"SARIF run {index} has a non-array results field.")
+              total_results += len(results)
+
+          issues = os.environ.get("CODACY_ISSUES", "unknown")
+          print(
+              f"Validated SARIF 2.1.0: {len(runs)} run(s), "
+              f"{total_results} result(s); Codacy issue count: {issues}."
+          )
+          PY
+
+      # Forked pull requests do not receive security-events: write.
+      # Analysis still runs, but GitHub SARIF upload is limited to trusted refs.
+      - name: Upload SARIF results to GitHub Code Scanning
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: results.sarif
+          sarif_file: ${{ steps.codacy.outputs.report }}
+          category: codacy
