@@ -111,7 +111,7 @@ def run_gate(gate: str, cargo: str, packages: list[str]) -> None:
     elif gate == "check":
         run_cargo(
             cargo,
-            ["check", "--workspace", "--all-targets", "--all-features"],
+            ["check", "--workspace", "--all-targets", "--all-features", "--keep-going"],
         )
     elif gate == "clippy":
         run_cargo(
