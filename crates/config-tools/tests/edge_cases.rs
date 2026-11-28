@@ -1,4 +1,4 @@
-use v06_config::{ConfigErrorKind, parse_bool, parse_port, validate_non_empty};
+use rsutil_config::{ConfigErrorKind, parse_bool, parse_port, validate_non_empty};
 
 #[test]
 fn parses_whitespace_and_case_insensitive_boolean_values() {
@@ -6,7 +6,7 @@ fn parses_whitespace_and_case_insensitive_boolean_values() {
     assert_eq!(parse_bool("FEATURE", " OFF "), Ok(false));
     assert_eq!(
         parse_bool("FEATURE", ""),
-        Err(v06_config::ConfigError::new(
+        Err(rsutil_config::ConfigError::new(
             "FEATURE",
             ConfigErrorKind::InvalidValue
         ))

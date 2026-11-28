@@ -31,8 +31,10 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         result.update(overrides)
         return result
 
-    def test_manual_dispatch_selects_all_eleven_crates_without_inputs(self) -> None:
-        targets = select_release_targets.select_targets(self.environment(), METADATA)
+    def test_manual_full_mode_selects_all_eleven_crates(self) -> None:
+        targets = select_release_targets.select_targets(
+            self.environment(RELEASE_MODE="full"), METADATA
+        )
         self.assertEqual(len(targets), 11)
         self.assertEqual(
             {target["name"] for target in targets},
@@ -40,10 +42,35 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         )
         self.assertTrue(all(target["tag"].startswith("rsutil-") for target in targets))
 
+    def test_manual_selected_mode_selects_only_checked_crates(self) -> None:
+        targets = select_release_targets.select_targets(
+            self.environment(
+                RELEASE_MODE="selected",
+                RELEASE_CONFIG="true",
+                RELEASE_BYTES="false",
+                RELEASE_SYSTEM="true",
+            ),
+            METADATA,
+        )
+        self.assertEqual(
+            [target["name"] for target in targets],
+            ["rsutil-bytes", "rsutil-config", "rsutil-system"],
+        )
+
+    def test_manual_selected_mode_rejects_empty_selection(self) -> None:
+        with self.assertRaisesRegex(ValueError, "at least one crate checkbox"):
+            select_release_targets.select_targets(
+                self.environment(RELEASE_MODE="selected"), METADATA
+            )
+
     def test_manual_release_is_main_only(self) -> None:
         with self.assertRaisesRegex(ValueError, "only be started from main"):
             select_release_targets.select_targets(
-                self.environment(GITHUB_REF="refs/heads/feature"), METADATA
+                self.environment(
+                    GITHUB_REF="refs/heads/feature",
+                    RELEASE_MODE="full",
+                ),
+                METADATA,
             )
 
     def test_tag_event_selects_exactly_one_matching_crate(self) -> None:
