@@ -5,26 +5,90 @@ on:
     tags:
       - "v06-*-v*"
   workflow_dispatch:
+    inputs:
+      release_mode:
+        description: "Release every crate or only the checked crates"
+        type: choice
+        options:
+          - full
+          - selected
+        default: selected
+        required: true
+      release_artifact:
+        description: "v06-artifact"
+        type: boolean
+        default: false
+        required: false
+      release_bytes:
+        description: "v06-bytes"
+        type: boolean
+        default: false
+        required: false
+      release_runner:
+        description: "v06-runner"
+        type: boolean
+        default: false
+        required: false
+      release_config:
+        description: "v06-config"
+        type: boolean
+        default: false
+        required: false
+      release_clip:
+        description: "v06-clip"
+        type: boolean
+        default: false
+        required: false
+      release_fs:
+        description: "v06-fs"
+        type: boolean
+        default: false
+        required: false
+      release_lock:
+        description: "v06-lock"
+        type: boolean
+        default: false
+        required: false
+      release_redact:
+        description: "v06-redact"
+        type: boolean
+        default: false
+        required: false
+      release_retry:
+        description: "v06-retry"
+        type: boolean
+        default: false
+        required: false
+      release_shutdown:
+        description: "v06-shutdown"
+        type: boolean
+        default: false
+        required: false
+      release_system:
+        description: "v06-system"
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
 
-# Repeated runs for the same tag are serialized.
-# Each tag resolves to and publishes exactly one workspace package.
+# Manual runs on main select a set of independently versioned crates.
+# Tag pushes remain a one-crate release path.
 concurrency:
   group: crate-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  registry-preflight:
-    name: Registry and package preflight (all crates)
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+  prepare:
+    name: Select and validate release targets
+    if: ${{ github.event_name == 'push' || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions:
-      contents: read
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
     steps:
-      - name: Check out source
+      - name: Check out source and tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -34,44 +98,59 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
-          components: rustfmt, clippy
 
-      - name: Check all crate names against crates.io
-        run: python3 scripts/release/check-crate-names.py
-
-      - name: Validate workspace metadata
-        run: cargo metadata --no-deps --format-version 1
-
-      - name: Run complete quality and packageability gates
-        run: python3 scripts/ci/check-rust-workspace.py all
+      - name: Resolve release targets
+        id: targets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF: ${{ github.ref }}
+          RELEASE_MODE: ${{ inputs.release_mode }}
+          RELEASE_ARTIFACT: ${{ inputs.release_artifact }}
+          RELEASE_BYTES: ${{ inputs.release_bytes }}
+          RELEASE_RUNNER: ${{ inputs.release_runner }}
+          RELEASE_CONFIG: ${{ inputs.release_config }}
+          RELEASE_CLIP: ${{ inputs.release_clip }}
+          RELEASE_FS: ${{ inputs.release_fs }}
+          RELEASE_LOCK: ${{ inputs.release_lock }}
+          RELEASE_REDACT: ${{ inputs.release_redact }}
+          RELEASE_RETRY: ${{ inputs.release_retry }}
+          RELEASE_SHUTDOWN: ${{ inputs.release_shutdown }}
+          RELEASE_SYSTEM: ${{ inputs.release_system }}
+        run: python3 scripts/release/select-release-targets.py
 
   publish:
-    name: Publish one tagged crate
-    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v06-') }}
+    name: Publish ${{ matrix.name }} ${{ matrix.version }}
+    needs: prepare
+    if: ${{ needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
     permissions:
       contents: write
       id-token: write
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       # Bootstrap credential for first publication only. Remove after all
       # packages have Trusted Publishing configured.
       CRATES_IO_API_TOKEN: ${{ secrets.CRATES_IO_API_TOKEN }}
     steps:
-      - name: Check out source and tags
+      - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Require the tagged commit to be on main
+      - name: Require the release commit to be on main
         env:
           GH_SHA: ${{ github.sha }}
         run: |
           git fetch origin main
           git merge-base --is-ancestor "$GH_SHA" origin/main || {
-            echo "::error::Release tags must point to a commit reachable from main."
+            echo "::error::Release commits must be reachable from main."
             exit 1
           }
 
@@ -81,13 +160,16 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
 
-      - name: Resolve crate and verify tag version
-        id: package
-        run: python3 scripts/release/resolve-package.py "${GITHUB_REF_NAME}"
+      - name: Verify selected crate metadata
+        env:
+          PACKAGE: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          python3 -c 'import json, os, subprocess; data=json.loads(subprocess.check_output(["cargo", "metadata", "--no-deps", "--format-version", "1"], text=True)); matches=[p for p in data["packages"] if p["name"] == os.environ["PACKAGE"]]; assert len(matches) == 1 and matches[0]["version"] == os.environ["VERSION"], f"Cargo metadata mismatch for {os.environ['PACKAGE']} {os.environ['VERSION']}"'
 
       - name: Run selected crate release gates
         env:
-          PACKAGE: ${{ steps.package.outputs.name }}
+          PACKAGE: ${{ matrix.name }}
         run: |
           set -euo pipefail
           cargo fmt --all -- --check
@@ -99,14 +181,14 @@ jobs:
       - name: Check crates.io publication state
         id: publication
         env:
-          PACKAGE: ${{ steps.package.outputs.name }}
-          VERSION: ${{ steps.package.outputs.version }}
+          PACKAGE: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
         run: python3 scripts/release/check-publication.py "$PACKAGE" "$VERSION"
 
       - name: Verify the selected crate can be published
         if: steps.publication.outputs.needs_publish == 'true'
         env:
-          PACKAGE: ${{ steps.package.outputs.name }}
+          PACKAGE: ${{ matrix.name }}
         run: cargo publish --dry-run --package "$PACKAGE"
 
       - name: Authenticate with crates.io Trusted Publishing
@@ -117,22 +199,36 @@ jobs:
       - name: Publish the selected crate
         if: steps.publication.outputs.needs_publish == 'true'
         env:
-          PACKAGE: ${{ steps.package.outputs.name }}
-          VERSION: ${{ steps.package.outputs.version }}
+          PACKAGE: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_API_TOKEN || steps.crates_io_auth.outputs.token }}
         run: python3 scripts/release/publish-package.py "$PACKAGE" "$VERSION"
 
       - name: Create matching GitHub Release if missing
         env:
           GH_TOKEN: ${{ github.token }}
-          PACKAGE: ${{ steps.package.outputs.name }}
-          VERSION: ${{ steps.package.outputs.version }}
+          PACKAGE: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
+          TAG: ${{ matrix.tag }}
+          GH_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            echo "GitHub Release already exists; leaving it unchanged."
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; leaving it unchanged."
           else
-            gh release create "${GITHUB_REF_NAME}" \
+            if git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
+              TAG_SHA="$(git rev-list -n 1 "$TAG")"
+              if [ "$TAG_SHA" != "$GH_SHA" ]; then
+                echo "::error::Existing tag $TAG points to $TAG_SHA, not release commit $GH_SHA."
+                exit 1
+              fi
+            else
+              git tag "$TAG" "$GH_SHA"
+              git push origin "refs/tags/$TAG"
+            fi
+            gh release create "$TAG" \
               --verify-tag \
               --title "$PACKAGE $VERSION" \
-              --notes "Published $PACKAGE $VERSION to crates.io from commit ${GITHUB_SHA}."
+              --notes "Published $PACKAGE $VERSION to crates.io from commit $GH_SHA."
           fi
