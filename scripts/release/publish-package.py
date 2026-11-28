@@ -35,7 +35,6 @@ def resolve_cargo() -> str:
     return os.path.abspath(executable)
 
 
-
 def get_registry_payload(package: str) -> dict | None:
     request = urllib.request.Request(
         f"https://crates.io/api/v1/crates/{package}",
