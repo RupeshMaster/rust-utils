@@ -144,7 +144,10 @@ mod tests {
             thread::sleep(Duration::from_millis(5));
         }
 
-        assert!(ready.exists(), "lock helper did not acquire the lock in time");
+        assert!(
+            ready.exists(),
+            "lock helper did not acquire the lock in time"
+        );
 
         let result = FileLock::acquire(&path, Duration::from_millis(80));
         assert!(
