@@ -54,7 +54,7 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         )
         self.assertEqual(
             [target["name"] for target in targets],
-            ["rsutil-bytes", "rsutil-config", "rsutil-system"],
+            ["rsutil-config", "rsutil-system"],
         )
 
     def test_manual_selected_mode_rejects_empty_selection(self) -> None:
