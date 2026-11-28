@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-\${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
+  group: ci-${ github.workflow }-${ github.event.pull_request.number || github.ref }
   cancel-in-progress: true
 
 env:
@@ -65,9 +65,9 @@ jobs:
         run: python3 scripts/ci/check-rust-workspace.py clippy
 
   rust-test:
-    name: Rust tests (\${{ matrix.os }})
+    name: Rust tests (${ matrix.os })
     needs: [rust-clippy]
-    runs-on: \${{ matrix.os }}
+    runs-on: ${ matrix.os }
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -131,9 +131,9 @@ jobs:
         run: python3 scripts/ci/check-rust-workspace.py docs
 
   clipboard:
-    name: Clipboard integration (\${{ matrix.os }})
+    name: Clipboard integration (${ matrix.os })
     needs: [rust-clippy]
-    runs-on: \${{ matrix.os }}
+    runs-on: ${ matrix.os }
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -212,7 +212,7 @@ jobs:
       - clipboard
       - markdown
       - workflows
-    if: \${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -220,7 +220,7 @@ jobs:
     steps:
       - name: Report every job and enforce the aggregate result
         env:
-          NEEDS_JSON: \${{ toJSON(needs) }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
           python3 - <<'PY'
           import json
@@ -242,7 +242,7 @@ jobs:
                   failed.append((name, result))
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("\\n".join(lines) + "\\n")
+              summary.write("\n".join(lines) + "\n")
 
           if failed:
               for name, result in failed:
