@@ -2,7 +2,7 @@
 
 ## Independent packages
 
-Each v06 crate is a separate crates.io package with its own version and independent release lifecycle. The workspace itself is not published as a unit. One Git tag selects exactly one package.
+Each crate is a separate crates.io package with its own version and independent release lifecycle. The workspace itself is not published as a unit. One Git tag selects exactly one package.
 
 All initial packages start at version 0.1.0. Published versions are immutable: never reuse an already published version number.
 
@@ -11,11 +11,11 @@ All initial packages start at version 0.1.0. Published versions are immutable: n
 The single `release.yml` workflow supports two entry points:
 
 - **Manual dispatch on `main`:** choose `full` to release all eleven crates, or `selected` and tick one or more crate checkboxes. The workflow creates one independent matrix job per selected crate. Selecting `selected` without checking a crate is rejected before publication.
-- **Version tag push:** a `v06-<package>-v<version>` tag continues to select exactly one crate, preserving the existing tag-driven release path.
+- **Version tag push:** a `rsutil-<crate>-v<version>` tag continues to select exactly one crate, preserving the tag-driven release path.
 
 For each selected crate, the workflow validates its current Cargo.toml version, confirms the commit is reachable from `main`, runs formatting, tests, Clippy, rustdoc and package verification, checks crates.io, performs `cargo publish --dry-run` when needed, publishes only that crate, and creates its matching GitHub Release and version tag. Matrix jobs use `fail-fast: false`, so a failure in one crate does not cancel the other selected releases. Each crate has an independent result.
 
-Manual release runs must be started from `main`. They create the matching `v06-<package>-v<version>` Git tag at the selected main commit. Existing tags are never moved: if a tag already points to a different commit, that crate's release fails closed.
+Manual release runs must be started from `main`. They create the matching `rsutil-<crate>-v<version>` Git tag at the selected main commit. Existing tags are never moved: if a tag already points to a different commit, that crate's release fails closed.
 
 The publish step checks crates.io immediately before publishing. If that exact version is already present under this repository, it skips the duplicate upload and continues to the GitHub Release. This makes reruns safe when crates.io publication succeeded but a later GitHub Release step failed. Registry lookup failures or repository metadata mismatches fail closed.
 
@@ -41,7 +41,7 @@ After the first publication of each crate, open that crate's crates.io Settings 
 
 Repeat this for every crate. Once all eleven crates are configured, delete the `CRATES_IO_API_TOKEN` repository secret. Subsequent releases authenticate with a short-lived OIDC token from `rust-lang/crates-io-auth-action` instead of a stored API token.
 
-The GitHub Actions environment named `release` must exist. Configure deployment-tag restrictions for `v06-*` if desired. Keep release permissions limited to `contents: write` and `id-token: write`.
+The GitHub Actions environment named `release` must exist. Configure deployment-tag restrictions for `rsutil-*-v*` if desired. Keep release permissions limited to `contents: write` and `id-token: write`.
 
 ## Semantic versioning
 
