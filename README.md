@@ -9,23 +9,23 @@
 
 rust-utils is a collection of focused, reusable Rust libraries. Each crate solves one clearly defined problem, exposes a small API, and can be used without depending on the rest of the workspace.
 
-The workspace now contains eleven initial implementations. All packages are pre-1.0 and should receive independent API review before a first crates.io publication. Nothing is published automatically.
+All packages use the short `v06-` namespace, are independently versioned, and can be released without publishing unrelated crates. Initial version: 0.1.0.
 
 ## Crates
 
-| Crate | Purpose |
+| Package | Purpose |
 | --- | --- |
-| [crossclip](crates/crossclip/README.md) | Cross-platform text clipboard access |
-| [byte-tools](crates/byte-tools/README.md) | Bounded binary reading and byte formatting |
-| [fs-guard](crates/fs-guard/README.md) | Atomic writes, bounded reads, and path validation |
-| [cmd-runner](crates/cmd-runner/README.md) | Controlled child-process execution |
-| [process-lock](crates/process-lock/README.md) | Cross-process advisory file locks |
-| [system-info](crates/system-info/README.md) | Portable system and memory information |
-| [shutdown-kit](crates/shutdown-kit/README.md) | Cooperative graceful-shutdown signalling |
-| [retry-kit](crates/retry-kit/README.md) | Retry policies, backoff, jitter, and deadlines |
-| [config-tools](crates/config-tools/README.md) | Environment and configuration validation |
-| [redact-kit](crates/redact-kit/README.md) | Redaction of registered secrets and secret wrappers |
-| [artifact-guard](crates/artifact-guard/README.md) | SHA-256, Ed25519 verification, and version requirements |
+| [v06-clip](crates/crossclip/README.md) | Cross-platform text clipboard access |
+| [v06-bytes](crates/byte-tools/README.md) | Bounded binary reads, endian conversion, and byte formatting |
+| [v06-fs](crates/fs-guard/README.md) | Atomic writes, bounded reads, and path validation |
+| [v06-runner](crates/cmd-runner/README.md) | Controlled child-process execution |
+| [v06-lock](crates/process-lock/README.md) | Cross-process advisory file locks |
+| [v06-system](crates/system-info/README.md) | OS, host, CPU, and memory snapshots |
+| [v06-shutdown](crates/shutdown-kit/README.md) | Cooperative graceful-shutdown signalling |
+| [v06-retry](crates/retry-kit/README.md) | Retry policies, backoff, jitter, and deadlines |
+| [v06-config](crates/config-tools/README.md) | Environment parsing and configuration validation |
+| [v06-redact](crates/redact-kit/README.md) | Registered-secret redaction |
+| [v06-artifact](crates/artifact-guard/README.md) | SHA-256, Ed25519 verification, and SemVer requirements |
 
 ## Design principles
 
@@ -33,7 +33,7 @@ The workspace now contains eleven initial implementations. All packages are pre-
 - **Composable:** each package can be used independently.
 - **Predictable:** explicit errors, bounded operations, and documented platform behavior.
 - **Safe by default:** validate external input and avoid surprising side effects.
-- **Tested:** cover normal behavior, edge cases, and failure paths.
+- **Tested:** exercise public behavior, edge cases, and failure paths.
 - **Documented:** public APIs explain their contracts, limitations, and examples.
 
 ## Requirements
@@ -50,17 +50,17 @@ Clone the repository and inspect the workspace:
 git clone https://github.com/Vider06/rust-utils.git
 cd rust-utils
 cargo metadata --no-deps --format-version 1
-cargo test --workspace --all-targets
+cargo test --workspace --all-targets --all-features
 ~~~
 
 Add only the package you need to your own project. For example:
 
 ~~~toml
 [dependencies]
-byte-tools = "0.1"
+v06-bytes = "0.1"
 ~~~
 
-The crate-specific README files contain their API examples and limitations. The packages are not considered stable releases yet.
+The crate-specific README files contain installation examples, API usage, and limitations.
 
 ## Development
 
@@ -68,7 +68,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a change.
 
 ~~~bash
 cargo fmt --all -- --check
-cargo test --workspace --all-targets
+cargo test --workspace --all-targets --all-features
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo doc --workspace --no-deps --all-features
 ~~~

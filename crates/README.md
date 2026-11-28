@@ -1,24 +1,24 @@
 # Crates
 
-This directory contains the independently versioned Rust packages that make up rust-utils.
+This directory contains the independently versioned Rust packages that make up rust-utils. Package IDs use the short `v06-` namespace; source directories retain descriptive names.
 
 ## Initial crate set
 
-| Crate | Responsibility |
-| --- | --- |
-| `crossclip` | Clipboard text operations across desktop platforms |
-| `byte-tools` | Bounded binary reads and byte-size formatting |
-| `fs-guard` | Atomic file replacement, bounded reads, and safe path validation |
-| `cmd-runner` | Child-process execution with timeouts and bounded output |
-| `process-lock` | Cross-process advisory file locking |
-| `system-info` | OS, host, CPU, and memory snapshots |
-| `shutdown-kit` | Cooperative shutdown coordination |
-| `retry-kit` | Retry policies, jittered backoff, and deadlines |
-| `config-tools` | Environment parsing and configuration validation |
-| `redact-kit` | Registered-secret redaction and secret wrappers |
-| `artifact-guard` | SHA-256, Ed25519 signature, and SemVer verification |
+| Package | Source directory | Responsibility |
+| --- | --- | --- |
+| `v06-clip` | `crossclip` | Clipboard text operations across desktop platforms |
+| `v06-bytes` | `byte-tools` | Bounded binary reads, endian conversions, and byte formatting |
+| `v06-fs` | `fs-guard` | Atomic file replacement, bounded reads, and safe path validation |
+| `v06-runner` | `cmd-runner` | Child-process execution with timeouts and bounded output |
+| `v06-lock` | `process-lock` | Cross-process advisory file locking |
+| `v06-system` | `system-info` | OS, host, CPU, and memory snapshots |
+| `v06-shutdown` | `shutdown-kit` | Cooperative shutdown coordination |
+| `v06-retry` | `retry-kit` | Retry policies, jittered backoff, and deadlines |
+| `v06-config` | `config-tools` | Environment parsing and configuration validation |
+| `v06-redact` | `redact-kit` | Registered-secret redaction and secret wrappers |
+| `v06-artifact` | `artifact-guard` | SHA-256, Ed25519 signature, and SemVer verification |
 
-Every crate is an independent Cargo package with its own manifest, source, README, tests, and version. The initial package version is `0.1.0`; no crate is published or considered stable by this commit.
+Every crate is an independent Cargo package with its own manifest, source, README, tests, and version. The initial package version is `0.1.0`. Releases are published one package at a time.
 
 ## Adding a crate
 

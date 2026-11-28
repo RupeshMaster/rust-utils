@@ -2,7 +2,50 @@
 
 ## Independent packages
 
-Each crate is a separate crates.io package with its own version and independent release lifecycle. The workspace itself is not published as a unit. The repository changelog records workspace changes; package-local changelogs may be added when a package begins an independent release history.
+Each v06 crate is a separate crates.io package with its own version and independent release lifecycle. The workspace itself is not published as a unit. One Git tag selects exactly one package.
+
+All initial packages start at version 0.1.0. Published versions are immutable: never reuse an already published version number.
+
+## Release tags
+
+Tags use this format:
+
+~~~text
+v06-<package>-v<major>.<minor>.<patch>
+~~~
+
+Examples:
+
+~~~text
+v06-artifact-v0.1.0
+v06-bytes-v0.1.0
+v06-clip-v0.1.0
+~~~
+
+The release workflow checks that the package is in the workspace and that the tag version exactly matches its Cargo.toml. It then tests, lints, builds documentation, inspects the package, performs cargo publish --dry-run, publishes only that crate, and creates the matching GitHub Release.
+
+## First publication bootstrap
+
+1. Create a crates.io account by signing in with GitHub and verify the account email.
+2. Generate a crates.io API token with permission to publish crates.
+3. Add it to the GitHub repository as an Actions secret named CRATES_IO_API_TOKEN. Never commit the token or paste it into chat.
+4. Push one matching version tag per crate. The workflow uses the API token for the initial publication.
+
+The workflow supports this bootstrap token only to allow first publication. A crate cannot configure Trusted Publishing until it exists on crates.io.
+
+## Trusted Publishing
+
+After the first publication of each crate, open that crate's crates.io Settings and add a Trusted Publisher with:
+
+- Provider: GitHub Actions
+- Repository owner: Vider06
+- Repository: rust-utils
+- Workflow: .github/workflows/release.yml
+- Environment: release
+
+Repeat this for every crate. Once all eleven crates are configured, delete the CRATES_IO_API_TOKEN repository secret. Subsequent tags will authenticate with a short-lived OIDC token from crates-io-auth-action.
+
+The GitHub Actions environment named release must exist. Configure deployment-tag restrictions for v06-* if desired. Keep release permissions limited to contents: write and id-token: write.
 
 ## Semantic versioning
 
@@ -12,24 +55,19 @@ Published crates follow Semantic Versioning:
 - Minor: backward-compatible functionality.
 - Major: breaking public API or behavior changes.
 
-Before 1.0.0, APIs may evolve more freely, but breaking changes must still be documented. All initial packages are at version 0.1.0 and are not published by this repository.
+Before 1.0.0, APIs may evolve more freely, but breaking changes must still be documented. Each crate is versioned independently.
 
-## Release checklist
+## Pre-publication checklist
 
-Before publishing:
+Before pushing a release tag:
 
 1. Review the public API and compatibility impact.
-2. Verify the crate name is available and appropriate on crates.io.
-3. Run formatting, tests, Clippy, and rustdoc checks.
+2. Confirm the package name is available and the crate owner account is ready.
+3. Run formatting, tests, Clippy, rustdoc, and cargo package --dry-run.
 4. Review dependencies, licenses, and security advisories.
-5. Update the crate version and release notes.
-6. Inspect the package with cargo package --list.
-7. Run cargo publish --dry-run -p crate-name.
-8. Verify README links and docs.rs metadata.
-9. Obtain explicit maintainer approval for publication.
+5. Update only the intended crate's version and release notes.
+6. Verify README links and docs.rs metadata.
+7. Confirm the tag matches the exact package version.
+8. Obtain explicit maintainer approval for publication.
 
-## Credentials and automation
-
-Do not commit crates.io tokens. Prefer crates.io Trusted Publishing through GitHub Actions when the package and repository are configured for it. Publishing automation must be scoped to a single crate and a protected release event.
-
-No workflow in this repository publishes crates automatically.
+No release tag should be pushed until the package's first-publication authentication path is ready.

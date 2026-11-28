@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Resolve and validate a v06 crate release tag against Cargo metadata."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+PACKAGE_NAMES = {
+    "v06-artifact",
+    "v06-bytes",
+    "v06-runner",
+    "v06-config",
+    "v06-clip",
+    "v06-fs",
+    "v06-lock",
+    "v06-redact",
+    "v06-retry",
+    "v06-shutdown",
+    "v06-system",
+}
+
+TAG_PATTERN = re.compile(
+    r"(?P<package>v06-[a-z]+)-v"
+    r"(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
+)
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: resolve-package.py <tag>")
+
+    tag = sys.argv[1]
+    match = TAG_PATTERN.fullmatch(tag)
+    if match is None:
+        raise SystemExit(
+            "invalid release tag; expected v06-<crate>-v<major>.<minor>.<patch>"
+        )
+
+    package_name = match.group("package")
+    version = match.group("version")
+    if package_name not in PACKAGE_NAMES:
+        raise SystemExit(f"unknown crate in release tag: {package_name}")
+
+    metadata_result = subprocess.run(
+        ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    metadata = json.loads(metadata_result.stdout)
+    matches = [
+        package
+        for package in metadata.get("packages", [])
+        if package.get("name") == package_name
+    ]
+    if len(matches) != 1:
+        raise SystemExit(
+            f"expected exactly one workspace package named {package_name}, found {len(matches)}"
+        )
+
+    actual_version = matches[0].get("version")
+    if actual_version != version:
+        raise SystemExit(
+            f"tag version {version} does not match {package_name} Cargo.toml version {actual_version}"
+        )
+
+    output_path = os.environ.get("GITHUB_OUTPUT")
+    if output_path:
+        with open(output_path, "a", encoding="utf-8") as output:
+            output.write(f"name={package_name}\n")
+            output.write(f"version={version}\n")
+
+    print(f"Release target validated: {package_name} {version}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (subprocess.CalledProcessError, json.JSONDecodeError) as error:
+        print(f"Could not resolve release package: {error}", file=sys.stderr)
+        raise SystemExit(1)

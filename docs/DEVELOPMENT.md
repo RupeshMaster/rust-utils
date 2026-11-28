@@ -24,14 +24,16 @@ Run the complete local quality gates:
 
 ~~~bash
 cargo fmt --all -- --check
-cargo test --workspace --all-targets
+cargo test --workspace --all-targets --all-features
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo doc --workspace --no-deps --all-features
 ~~~
 
-The CI helper `scripts/ci/check-rust-workspace.py` first validates the expected package inventory using Cargo metadata, then runs the four commands above. GitHub Actions executes these gates on Ubuntu, Windows, and macOS. Markdown and workflow syntax are checked in separate jobs.
+The CI helper scripts/ci/check-rust-workspace.py validates the exact package inventory, tests every package separately, and runs cargo package --dry-run for every package. GitHub Actions executes these gates on Ubuntu, Windows, and macOS.
 
-Clipboard operations are not exercised by tests because hosted CI generally has no interactive desktop session. The clipboard crate is compiled on all three operating systems; runtime behavior should be tested in a real desktop session on each supported backend.
+The clipboard job installs Xvfb and xclip, starts a headless X11 display, and verifies both directions of text exchange: Rust to the independent xclip process and xclip to Rust. This is a real X11 selection exchange between separate processes, not a virtual machine or a claim of cross-host clipboard support.
+
+The process-lock tests start a separate helper process to contend for the same lock file. This verifies operating-system inter-process locking on the runner. It does not claim distributed locking across independent computers or arbitrary network filesystems.
 
 ## Adding dependencies
 

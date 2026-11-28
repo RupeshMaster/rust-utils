@@ -8,12 +8,14 @@ The project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ea
 
 ### Added
 
-- Initial implementations of eleven independent utility crates: artifact-guard, byte-tools, cmd-runner, config-tools, crossclip, fs-guard, process-lock, redact-kit, retry-kit, shutdown-kit, and system-info.
-- Unit tests, crate-specific usage documentation, and rustdoc for the initial crate set.
-- Cross-platform CI that runs Rust quality gates on Ubuntu, Windows, and macOS.
-- CI inventory validation to prevent accidental empty or missing workspace packages.
+- Initial implementations of eleven independent utility packages: v06-artifact, v06-bytes, v06-runner, v06-config, v06-clip, v06-fs, v06-lock, v06-redact, v06-retry, v06-shutdown, and v06-system.
+- Package-by-package tests and package dry-run checks in cross-platform CI.
+- X11 clipboard integration coverage using Xvfb and an independent xclip process.
+- A tag-driven release workflow with bootstrap API-token and crates.io Trusted Publishing authentication.
 
 ### Changed
 
-- Replaced the empty workspace scaffold with an explicit eleven-member Cargo workspace.
-- Updated the architecture, development guide, crate catalogue, and roadmap.
+- Assigned short, consistent v06 package names and completed crates.io metadata.
+- Extended v06-bytes with signed integer and floating-point reads, peek, and skip.
+- Extended v06-artifact with hexadecimal digests and bounded streaming verification.
+- Updated release documentation for one-crate-at-a-time publication.
