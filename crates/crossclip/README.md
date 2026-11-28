@@ -1,34 +1,35 @@
 # rsutil-clip
 
-Cross-platform text clipboard access behind a small, synchronous API.
+Text clipboard access through the native clipboard backend on Windows, macOS, and Linux desktop sessions.
 
 ## Install
 
 ~~~toml
 [dependencies]
-rsutil-clip = "0.1.0"
+rsutil-clip = "0.1"
 ~~~
+
+## Public API
+
+Clipboard::new() connects to the current desktop clipboard. set_text(&mut self, text) replaces text; get_text(&mut self) reads text. current_platform() returns ClipboardPlatform: Windows, MacOs, Linux, or Other. Error wraps the native arboard error and exposes it as std::error::Error::source.
 
 ## Usage
 
 ~~~rust
 use rsutil_clip::Clipboard;
 
-fn main() -> Result<(), rsutil_clip::Error> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut clipboard = Clipboard::new()?;
-    clipboard.set_text("Hello, Rust!")?;
-    let text = clipboard.get_text()?;
-    println!("{text}");
+    clipboard.set_text("copied from Rust")?;
+    println!("{}", clipboard.get_text()?);
     Ok(())
 }
 ~~~
 
-## Platform notes
+## Errors and recovery
 
-The crate supports Windows, macOS, and Linux. Clipboard operations require a user session and a functioning native clipboard service. Headless servers and service accounts may not have one.
+| Error | Meaning | Recovery |
+| --- | --- | --- |
+| clipboard operation failed: ... | Native initialization/read/write failed. | Run in an interactive desktop session; check X11/Wayland/macOS/Windows clipboard service and permissions; retry after session startup. |
 
-On Linux, X11 is supported directly. When the Wayland data-control protocol is available, arboard prefers it; otherwise it falls back to X11/XWayland. Wayland compositors that do not provide the required protocol may reject clipboard access.
-
-The X11 integration test uses Xvfb plus the independent xclip client to verify both copy and paste across process boundaries. Xvfb is a virtual display server, not a second computer.
-
-MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.
+A known compile-time platform does not guarantee a running clipboard service. Headless CI must provide a virtual/native clipboard (Linux integration uses Xvfb and xclip). This crate is not remote clipboard synchronization.

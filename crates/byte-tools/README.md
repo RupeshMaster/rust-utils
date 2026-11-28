@@ -1,30 +1,39 @@
 # rsutil-bytes
 
-Small primitives for reading binary data with explicit bounds, converting integer and floating-point values in either byte order, and formatting byte counts.
+Bounds-checked binary cursor operations and byte-count formatting using SI or IEC units.
 
 ## Install
 
 ~~~toml
 [dependencies]
-rsutil-bytes = "0.1.0"
+rsutil-bytes = "0.1"
 ~~~
+
+## Public API
+
+ByteReader<'a>::new(&[u8]) creates a borrowing cursor. position(), remaining(), and is_empty() inspect it. peek_bytes(n) does not advance; read_bytes(n) and read_array::<N>() advance; skip(n) advances without returning data. Typed reads: read_u8, read_i8, and read_u16/i16/u32/i32/u64/i64/f32/f64 with _le or _be suffixes. Multi-byte reads always specify byte order; floats are IEEE-754.
+
+ReadError::UnexpectedEof { needed, remaining } describes insufficient input. ByteBase::Decimal uses 1000-based kB/MB/...; ByteBase::Binary uses 1024-based KiB/MiB/.... format_bytes(bytes, base) returns String.
 
 ## Usage
 
 ~~~rust
 use rsutil_bytes::{ByteBase, ByteReader, format_bytes};
 
-let bytes = [0x34, 0x12, 0x12, 0x34];
-let mut reader = ByteReader::new(&bytes);
-let first = reader.read_u16_le()?;
-let second = reader.read_u16_be()?;
-
-assert_eq!(first, 0x1234);
-assert_eq!(second, 0x1234);
-assert_eq!(format_bytes(1_536, ByteBase::Binary), "1.5 KiB");
-# Ok::<(), rsutil_bytes::ReadError>(())
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let packet = [0x34, 0x12, 0x00, 0x2a];
+    let mut reader = ByteReader::new(&packet);
+    assert_eq!(reader.read_u16_le()?, 0x1234);
+    assert_eq!(reader.read_u16_be()?, 42);
+    assert_eq!(format_bytes(1536, ByteBase::Binary), "1.5 KiB");
+    Ok(())
+}
 ~~~
 
-The reader also supports signed integers, IEEE-754 floats, peeking without advancing, and skipping a bounded number of bytes. A failed operation never advances the cursor.
+## Errors and recovery
 
-MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.
+| Error | Meaning | Recovery |
+| --- | --- | --- |
+| UnexpectedEof { needed, remaining } | Requested operation needs more bytes. | Validate packet length and cursor position before parsing. |
+
+Failed reads and skip leave the cursor unchanged; peek never advances. Do not silently pad truncated input unless the format explicitly requires it.

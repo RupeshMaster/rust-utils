@@ -1,27 +1,34 @@
 # rsutil-redact
 
-Redact registered secret strings from diagnostics and wrap sensitive values so their debug representation never reveals contents.
+Literal replacement of explicitly registered secret strings and a wrapper whose Debug output never reveals its contents.
 
 ## Install
 
 ~~~toml
 [dependencies]
-rsutil-redact = "0.1.0"
+rsutil-redact = "0.1"
 ~~~
+
+## Public API
+
+Secret::new(value) wraps a value; expose(&self) borrows it; into_inner(self) consumes the wrapper. Debug for Secret<T> prints exactly Secret([REDACTED]). Redactor::new() creates an empty redactor; register_secret(secret) registers a unique non-empty string; with_secret(secret) is the builder form; redact(input) replaces literal occurrences with [REDACTED], longest secrets first; secret_count() returns the number of registered strings.
 
 ## Usage
 
 ~~~rust
 use rsutil_redact::{Redactor, Secret};
 
-let token = Secret::new(String::from("token-value"));
-let redactor = Redactor::new().with_secret(token.expose());
-let diagnostic = redactor.redact("authorization: token-value");
-
-assert_eq!(diagnostic, "authorization: [REDACTED]");
-println!("{token:?}"); // Secret([REDACTED])
+fn main() {
+    let token = Secret::new(String::from("token-value"));
+    let redactor = Redactor::new().with_secret(token.expose().clone());
+    let line = format!("Authorization: {}", token.expose());
+    println!("{}", redactor.redact(&line));
+    println!("{token:?}");
+}
 ~~~
 
-The redactor only knows secrets explicitly registered with it. It is not a general-purpose parser for arbitrary logs, URLs, or key/value formats. Register every secret before producing diagnostics, and avoid formatting the original value directly. The Secret wrapper redacts Debug output but does not zeroize memory.
+## Errors and recovery
 
-MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.
+The public API is infallible and has no crate-specific error. Empty registrations are ignored. If a value remains in output, register its exact literal before redacting. Matching is case-sensitive and does not discover unregistered, transformed, or encoded secrets.
+
+Secret protects Debug only; it does not prevent explicit formatting through expose, serialization, cloning, memory inspection, or logging the raw inner value. Treat expose and into_inner as sensitive operations.

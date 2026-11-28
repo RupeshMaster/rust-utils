@@ -1,29 +1,43 @@
 # rsutil-config
 
-Small helpers for reading environment variables and validating values before application startup.
+Environment-variable parsing and validation helpers. Error messages identify the setting but never retain or print its raw value.
 
 ## Install
 
 ~~~toml
 [dependencies]
-rsutil-config = "0.1.0"
+rsutil-config = "0.1"
 ~~~
+
+## Public API
+
+required_var(name) reads a required Unicode variable; optional_var(name) returns None if absent. parse_var::<T>(name) parses a required variable through FromStr. parse_bool(name, value) accepts true/false, 1/0, yes/no, on/off (case-insensitive, trimmed). parse_port(name, value) accepts 1..=65535. validate_non_empty(name, value) rejects whitespace-only values. validate_existing_file(name, path) and validate_existing_directory(name, path) check filesystem type.
+
+ConfigError has public name and kind fields. ConfigErrorKind variants: Missing, NotUnicode, InvalidValue.
 
 ## Usage
 
 ~~~rust
-use rsutil_config::{parse_bool, parse_port, required_var};
+use rsutil_config::{parse_bool, parse_port, required_var, validate_non_empty};
 
-let mode = required_var("APP_MODE")?;
-let enabled = parse_bool("APP_ENABLED", "true")?;
-let port = parse_port("APP_PORT", "8080")?;
-
-println!("{mode}: enabled={enabled}, port={port}");
-# Ok::<(), rsutil_config::ConfigError>(())
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let endpoint = required_var("SERVICE_ENDPOINT")?;
+    validate_non_empty("SERVICE_ENDPOINT", &endpoint)?;
+    let port = parse_port("SERVICE_PORT", "8443")?;
+    let enabled = parse_bool("FEATURE_ENABLED", "yes")?;
+    println!("{endpoint}:{port}, enabled={enabled}");
+    Ok(())
+}
 ~~~
 
-Errors identify the configuration key and failure category, but do not include the raw value. This avoids accidentally echoing credentials or tokens into logs.
+parse_bool and parse_port parse supplied strings; they do not read environment themselves. Use parse_var for FromStr types.
 
-The crate provides environment parsing and common validation; it is not a TOML, YAML, or JSON configuration-file parser.
+## Errors and recovery
 
-MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.
+| Kind | Meaning | Recovery |
+| --- | --- | --- |
+| Missing | Required variable absent. | Define it or use optional_var if absence is valid. |
+| NotUnicode | OS value is not valid Unicode. | Avoid assuming text; normalize at process boundary. |
+| InvalidValue | Parsing or validation failed. | Check format, range, path existence, and expected file/directory type. |
+
+Raw values are intentionally excluded from Display. Log the setting name and kind, not secrets or the full environment.
