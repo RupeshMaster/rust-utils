@@ -1,0 +1,19 @@
+[package]
+name = "artifact-guard"
+version = "0.1.0"
+description = "Artifact integrity, signature, and semantic-version verification"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["artifact", "integrity", "signature", "semver"]
+categories = ["cryptography", "development-tools"]
+
+[lints]
+workspace = true
+
+[dependencies]
+ed25519-dalek = { version = "3.0.0", default-features = false }
+semver = "1.0.27"
+sha2 = "0.11.1"

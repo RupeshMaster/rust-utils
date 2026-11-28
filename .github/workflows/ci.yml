@@ -16,9 +16,16 @@ concurrency:
 
 jobs:
   rust:
-    name: Rust workspace
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -26,8 +33,13 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
       - name: Run workspace quality gates
-        run: python3 scripts/ci/check-rust-workspace.py
+        run: python scripts/ci/check-rust-workspace.py
 
   markdown:
     name: Markdown

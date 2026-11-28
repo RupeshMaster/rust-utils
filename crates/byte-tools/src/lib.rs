@@ -1,0 +1,181 @@
+//! Bounded binary reading and byte-size formatting.
+
+use std::fmt;
+
+/// A failed bounded read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadError {
+    /// The requested number of bytes was not available.
+    UnexpectedEof {
+        /// Number of bytes requested.
+        needed: usize,
+        /// Number of bytes remaining.
+        remaining: usize,
+    },
+}
+
+impl fmt::Display for ReadError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnexpectedEof { needed, remaining } => write!(
+                formatter,
+                "not enough bytes: requested {needed}, only {remaining} remaining"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ReadError {}
+
+/// A cursor over an immutable byte slice.
+#[derive(Debug, Clone)]
+pub struct ByteReader<'a> {
+    bytes: &'a [u8],
+    position: usize,
+}
+
+impl<'a> ByteReader<'a> {
+    /// Create a reader positioned at the start of the input.
+    pub const fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, position: 0 }
+    }
+
+    /// Return the current cursor position.
+    pub const fn position(&self) -> usize {
+        self.position
+    }
+
+    /// Return the number of unread bytes.
+    pub const fn remaining(&self) -> usize {
+        self.bytes.len() - self.position
+    }
+
+    /// Return whether the input has been consumed.
+    pub const fn is_empty(&self) -> bool {
+        self.remaining() == 0
+    }
+
+    /// Read an exact number of bytes and advance the cursor.
+    ///
+    /// On failure, the cursor position is unchanged.
+    pub fn read_bytes(&mut self, length: usize) -> Result<&'a [u8], ReadError> {
+        let remaining = self.remaining();
+        if length > remaining {
+            return Err(ReadError::UnexpectedEof {
+                needed: length,
+                remaining,
+            });
+        }
+
+        let start = self.position;
+        let end = start + length;
+        self.position = end;
+        Ok(&self.bytes[start..end])
+    }
+
+    /// Read an array of exactly N bytes.
+    pub fn read_array<const N: usize>(&mut self) -> Result<[u8; N], ReadError> {
+        let slice = self.read_bytes(N)?;
+        let mut output = [0_u8; N];
+        output.copy_from_slice(slice);
+        Ok(output)
+    }
+
+    /// Read one byte.
+    pub fn read_u8(&mut self) -> Result<u8, ReadError> {
+        Ok(self.read_array::<1>()?[0])
+    }
+
+    /// Read an unsigned 16-bit little-endian integer.
+    pub fn read_u16_le(&mut self) -> Result<u16, ReadError> {
+        Ok(u16::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read an unsigned 16-bit big-endian integer.
+    pub fn read_u16_be(&mut self) -> Result<u16, ReadError> {
+        Ok(u16::from_be_bytes(self.read_array()?))
+    }
+
+    /// Read an unsigned 32-bit little-endian integer.
+    pub fn read_u32_le(&mut self) -> Result<u32, ReadError> {
+        Ok(u32::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read an unsigned 32-bit big-endian integer.
+    pub fn read_u32_be(&mut self) -> Result<u32, ReadError> {
+        Ok(u32::from_be_bytes(self.read_array()?))
+    }
+
+    /// Read an unsigned 64-bit little-endian integer.
+    pub fn read_u64_le(&mut self) -> Result<u64, ReadError> {
+        Ok(u64::from_le_bytes(self.read_array()?))
+    }
+
+    /// Read an unsigned 64-bit big-endian integer.
+    pub fn read_u64_be(&mut self) -> Result<u64, ReadError> {
+        Ok(u64::from_be_bytes(self.read_array()?))
+    }
+}
+
+/// Unit system for human-readable byte counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ByteBase {
+    /// SI units using powers of 1000 (kB, MB, GB).
+    Decimal,
+    /// IEC units using powers of 1024 (KiB, MiB, GiB).
+    Binary,
+}
+
+/// Format a byte count using the selected unit system.
+pub fn format_bytes(bytes: u64, base: ByteBase) -> String {
+    let (radix, units): (f64, &[&str]) = match base {
+        ByteBase::Decimal => (1_000.0, &["B", "kB", "MB", "GB", "TB", "PB", "EB"]),
+        ByteBase::Binary => (1_024.0, &["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"]),
+    };
+
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= radix && unit < units.len() - 1 {
+        value /= radix;
+        unit += 1;
+    }
+
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{value:.1} {}", units[unit])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ByteBase, ByteReader, ReadError, format_bytes};
+
+    #[test]
+    fn reads_little_and_big_endian_values() {
+        let mut reader = ByteReader::new(&[0x34, 0x12, 0x12, 0x34]);
+        assert_eq!(reader.read_u16_le(), Ok(0x1234));
+        assert_eq!(reader.read_u16_be(), Ok(0x1234));
+        assert!(reader.is_empty());
+    }
+
+    #[test]
+    fn failed_read_does_not_advance_cursor() {
+        let mut reader = ByteReader::new(&[1, 2]);
+        let result = reader.read_u32_le();
+        assert_eq!(
+            result,
+            Err(ReadError::UnexpectedEof {
+                needed: 4,
+                remaining: 2,
+            })
+        );
+        assert_eq!(reader.position(), 0);
+    }
+
+    #[test]
+    fn formats_decimal_and_binary_units() {
+        assert_eq!(format_bytes(1_500, ByteBase::Decimal), "1.5 kB");
+        assert_eq!(format_bytes(1_536, ByteBase::Binary), "1.5 KiB");
+    }
+}

@@ -1,0 +1,20 @@
+[package]
+name = "process-lock"
+version = "0.1.0"
+description = "Cross-process advisory file locks with bounded acquisition waits"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["locking", "concurrency", "ipc", "file-lock"]
+categories = ["os", "filesystem"]
+
+[lints]
+workspace = true
+
+[dependencies]
+fs2 = "0.4.3"
+
+[dev-dependencies]
+tempfile = "3.23.0"

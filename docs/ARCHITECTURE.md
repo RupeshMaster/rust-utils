@@ -7,32 +7,37 @@ rust-utils is a Cargo virtual workspace. It groups independent packages under on
 ~~~text
 rust-utils/
 ├── .cargo/
-│   └── deny.toml
 ├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   ├── workflows/
-│   └── PULL_REQUEST_TEMPLATE.md
 ├── crates/
-│   └── <crate-name>/
-│       ├── Cargo.toml
-│       ├── README.md
-│       ├── src/
-│       ├── tests/
-│       └── examples/
+│   ├── artifact-guard/
+│   ├── byte-tools/
+│   ├── cmd-runner/
+│   ├── config-tools/
+│   ├── crossclip/
+│   ├── fs-guard/
+│   ├── process-lock/
+│   ├── redact-kit/
+│   ├── retry-kit/
+│   ├── shutdown-kit/
+│   └── system-info/
 ├── docs/
-├── scripts/
-│   └── ci/
+├── scripts/ci/
 ├── Cargo.toml
 └── README.md
 ~~~
 
-The tree above describes the intended layout. Directories for a crate are created when that crate is implemented, not as empty placeholders.
+Each package owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently.
 
 ## Package boundaries
 
-Each crate owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently.
+The initial catalogue is grouped by responsibility:
 
-Shared workspace configuration may be inherited where it improves consistency. Avoid coupling packages through private implementation details.
+- **Core and data:** byte parsing, filesystem operations, and clipboard access.
+- **System:** process execution, inter-process locks, system information, and shutdown coordination.
+- **Reliability and configuration:** retries, deadlines, and configuration validation.
+- **Security and artifacts:** secret redaction, checksums, and signature verification.
+
+A package should not become an umbrella for unrelated helpers. Shared functionality belongs together only when it has a cohesive contract and users are likely to need the operations together.
 
 ## GitRun relationship
 
@@ -40,8 +45,8 @@ GitRun is a source of real-world engineering experience and candidate use cases,
 
 ## Dependency direction
 
-Prefer dependencies on established crates.io packages over sibling-crate coupling. If two crates need the same small abstraction, first determine whether it belongs in one crate or whether duplication is simpler and safer.
+Prefer dependencies on established crates.io packages over sibling-crate coupling. The initial packages intentionally do not depend on one another. Keep platform-specific dependencies optional or target-scoped where practical, and document native runtime requirements.
 
 ## Release independence
 
-A workspace commit can change several crates, but each crates.io package is published independently. A change to one package must not require downstream users to adopt unrelated workspace packages.
+A workspace commit can change several crates, but each crates.io package is published independently. A change to one package must not require downstream users to adopt unrelated workspace packages. The initial packages are versioned `0.1.0`, are not yet published, and require review before release.
