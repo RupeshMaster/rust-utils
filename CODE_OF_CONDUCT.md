@@ -2,13 +2,13 @@
 
 ## Our commitment
 
-We are committed to making participation in rust-utils a respectful and constructive experience for everyone.
+We are committed to making participation in rust-utils respectful, constructive, and welcoming.
 
 ## Expected behavior
 
 - Be respectful and considerate.
 - Assume good intent while discussing disagreements.
-- Give actionable, technical feedback without personal attacks.
+- Give actionable technical feedback without personal attacks.
 - Accept responsibility for mistakes and help repair their impact.
 - Focus on what is best for the project and its users.
 
@@ -18,7 +18,7 @@ Harassment, discrimination, intimidation, personal attacks, deliberate disruptio
 
 ## Scope
 
-This code of conduct applies in project repositories, issues, pull requests, discussions, and other spaces where someone represents the project.
+This policy applies in project repositories, issues, pull requests, discussions, and other spaces where someone represents the project.
 
 ## Enforcement
 
