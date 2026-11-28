@@ -165,7 +165,27 @@ jobs:
           PACKAGE: ${{ matrix.name }}
           VERSION: ${{ matrix.version }}
         run: |
-          python3 -c 'import json, os, subprocess; data=json.loads(subprocess.check_output(["cargo", "metadata", "--no-deps", "--format-version", "1"], text=True)); matches=[p for p in data["packages"] if p["name"] == os.environ["PACKAGE"]]; assert len(matches) == 1 and matches[0]["version"] == os.environ["VERSION"], f"Cargo metadata mismatch for {os.environ['PACKAGE']} {os.environ['VERSION']}"'
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          metadata = json.loads(
+              subprocess.check_output(
+                  ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+                  text=True,
+              )
+          )
+          matches = [
+              package for package in metadata["packages"]
+              if package["name"] == os.environ["PACKAGE"]
+          ]
+          if len(matches) != 1 or matches[0]["version"] != os.environ["VERSION"]:
+              raise SystemExit(
+                  f"Cargo metadata mismatch for {os.environ['PACKAGE']} "
+                  f"{os.environ['VERSION']}"
+              )
+          PY
 
       - name: Run selected crate release gates
         env:
