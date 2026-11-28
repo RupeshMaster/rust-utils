@@ -3,7 +3,7 @@ name: Crate release
 on:
   push:
     tags:
-      - "v06-*-v*"
+      - "rsutil-*-v*"
   workflow_dispatch:
     inputs:
       release_mode:
