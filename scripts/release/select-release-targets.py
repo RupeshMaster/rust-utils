@@ -72,19 +72,7 @@ def select_targets(environment: dict[str, str], metadata: dict) -> list[dict[str
     if environment.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("manual crate releases may only be started from main")
 
-    mode = environment.get("RELEASE_MODE", "selected")
-    if mode == "full":
-        selected = list(PACKAGES.values())
-    elif mode == "selected":
-        selected = [
-            package
-            for key, package in PACKAGES.items()
-            if environment.get(f"RELEASE_{key.upper()}") == "true"
-        ]
-        if not selected:
-            raise ValueError("selected mode requires at least one crate checkbox")
-    else:
-        raise ValueError(f"unsupported release mode: {mode}")
+    selected = list(PACKAGES.values())
 
     return [
         {
