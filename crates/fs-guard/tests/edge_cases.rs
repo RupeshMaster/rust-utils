@@ -1,6 +1,6 @@
+use rsutil_fs::{Error, read_file_bounded, validate_archive_entry};
 use std::fs;
 use std::path::Path;
-use rsutil_fs::{Error, read_file_bounded, validate_archive_entry};
 
 #[test]
 fn bounded_read_accepts_exact_limit_and_empty_files() {
