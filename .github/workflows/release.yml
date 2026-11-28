@@ -76,7 +76,7 @@ permissions:
 # Manual runs on main select a set of independently versioned crates.
 # Tag pushes remain a one-crate release path.
 concurrency:
-  group: crate-release-${{ github.ref }}
+  group: crate-release-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -153,6 +153,19 @@ jobs:
             echo "::error::Release commits must be reachable from main."
             exit 1
           }
+
+      - name: Validate release tag is unused or points to this commit
+        env:
+          TAG: ${{ matrix.tag }}
+          GH_SHA: ${{ github.sha }}
+        run: |
+          if git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
+            TAG_SHA="$(git rev-list -n 1 "$TAG")"
+            if [ "$TAG_SHA" != "$GH_SHA" ]; then
+              echo "::error::Existing tag $TAG points to $TAG_SHA, not release commit $GH_SHA."
+              exit 1
+            fi
+          fi
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
