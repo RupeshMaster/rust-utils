@@ -12,9 +12,8 @@ permissions:
 # A shared queue prevents two crate publications from running concurrently.
 # Each tag resolves to and publishes exactly one workspace package.
 concurrency:
-  group: crates-io-publication
+  group: crate-release-${{ github.ref }}
   cancel-in-progress: false
-  queue: max
 
 jobs:
   registry-preflight:
