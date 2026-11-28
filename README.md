@@ -9,23 +9,23 @@
 
 rust-utils is a collection of focused, reusable Rust libraries. Each crate solves one clearly defined problem, exposes a small API, and can be used without depending on the rest of the workspace.
 
-All packages use the short `v06-` namespace, are independently versioned, and can be released without publishing unrelated crates. Initial version: 0.1.0.
+All packages use the short `rsutil-` namespace, are independently versioned, and can be released without publishing unrelated crates. Initial version: 0.1.0.
 
 ## Crates
 
 | Package | Purpose |
 | --- | --- |
-| [v06-clip](crates/crossclip/README.md) | Cross-platform text clipboard access |
-| [v06-bytes](crates/byte-tools/README.md) | Bounded binary reads, endian conversion, and byte formatting |
-| [v06-fs](crates/fs-guard/README.md) | Atomic writes, bounded reads, and path validation |
-| [v06-runner](crates/cmd-runner/README.md) | Controlled child-process execution |
-| [v06-lock](crates/process-lock/README.md) | Cross-process advisory file locks |
-| [v06-system](crates/system-info/README.md) | OS, host, CPU, and memory snapshots |
-| [v06-shutdown](crates/shutdown-kit/README.md) | Cooperative graceful-shutdown signalling |
-| [v06-retry](crates/retry-kit/README.md) | Retry policies, backoff, jitter, and deadlines |
-| [v06-config](crates/config-tools/README.md) | Environment parsing and configuration validation |
-| [v06-redact](crates/redact-kit/README.md) | Registered-secret redaction |
-| [v06-artifact](crates/artifact-guard/README.md) | SHA-256, Ed25519 verification, and SemVer requirements |
+| [rsutil-clip](crates/crossclip/README.md) | Cross-platform text clipboard access |
+| [rsutil-bytes](crates/byte-tools/README.md) | Bounded binary reads, endian conversion, and byte formatting |
+| [rsutil-fs](crates/fs-guard/README.md) | Atomic writes, bounded reads, and path validation |
+| [rsutil-runner](crates/cmd-runner/README.md) | Controlled child-process execution |
+| [rsutil-lock](crates/process-lock/README.md) | Cross-process advisory file locks |
+| [rsutil-system](crates/system-info/README.md) | OS, host, CPU, and memory snapshots |
+| [rsutil-shutdown](crates/shutdown-kit/README.md) | Cooperative graceful-shutdown signalling |
+| [rsutil-retry](crates/retry-kit/README.md) | Retry policies, backoff, jitter, and deadlines |
+| [rsutil-config](crates/config-tools/README.md) | Environment parsing and configuration validation |
+| [rsutil-redact](crates/redact-kit/README.md) | Registered-secret redaction |
+| [rsutil-artifact](crates/artifact-guard/README.md) | SHA-256, Ed25519 verification, and SemVer requirements |
 
 ## Design principles
 
@@ -57,7 +57,7 @@ Add only the package you need to your own project. For example:
 
 ~~~toml
 [dependencies]
-v06-bytes = "0.1"
+rsutil-bytes = "0.1"
 ~~~
 
 The crate-specific README files contain installation examples, API usage, and limitations.
