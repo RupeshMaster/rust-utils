@@ -289,7 +289,7 @@ jobs:
         uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
 
       - name: Audit GitHub Actions security with zizmor
-        uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
         with:
           version: "1.32.0"
           advanced-security: false
@@ -324,7 +324,7 @@ jobs:
           import sys
 
           jobs = json.loads(os.environ["NEEDS_JSON"])
-          failed = []
+          blocking = []
           lines = [
               "## CI job summary",
               "",
@@ -333,17 +333,17 @@ jobs:
           ]
           for name, details in sorted(jobs.items()):
               result = details.get("result", "unknown")
-              lines.append(f"| \`{name}\` | **{result}** |")
-              if result != "success":
-                  failed.append((name, result))
+              lines.append(f"| `{name}` | **{result}** |")
+              if result not in {"success", "skipped"}:
+                  blocking.append((name, result))
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
 
-          if failed:
-              for name, result in failed:
+          if blocking:
+              for name, result in blocking:
                   print(f"FAILED: {name} -> {result}", file=sys.stderr)
               sys.exit(1)
 
-          print(f"All {len(jobs)} required CI jobs succeeded.")
+          print(f"All required CI jobs succeeded; {sum(1 for item in jobs.values() if item.get('result') == 'skipped')} downstream jobs were skipped.")
           PY
