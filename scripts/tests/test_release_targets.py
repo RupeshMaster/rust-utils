@@ -82,7 +82,7 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
     def test_legacy_personal_prefix_is_rejected(self) -> None:
         with self.assertRaisesRegex(ValueError, "invalid or unknown"):
             select_release_targets.select_targets(
-                {"EVENT_NAME": "push", "REF_NAME": "rsutil-bytes-v0.1.0"},
+                {"EVENT_NAME": "push", "REF_NAME": "v06-bytes-v0.1.0"},
                 METADATA,
             )
 
