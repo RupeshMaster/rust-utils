@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   analyze:
+    if: ${{ hashFiles('crates/**/Cargo.toml') != '' }}
     name: Analyze Rust
     runs-on: ubuntu-latest
     timeout-minutes: 30

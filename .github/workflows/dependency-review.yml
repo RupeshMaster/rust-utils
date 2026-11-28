@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   dependency-review:
+    if: ${{ hashFiles('Cargo.lock') != '' }}
     name: Review dependency changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
