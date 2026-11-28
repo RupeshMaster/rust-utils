@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use v06_clip::Clipboard;
+use rsutil_clip::Clipboard;
 
 #[test]
 fn copies_and_pastes_with_an_independent_x11_client() {
