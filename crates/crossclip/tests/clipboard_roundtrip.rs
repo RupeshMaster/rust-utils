@@ -36,28 +36,34 @@ fn copies_and_pastes_with_an_independent_native_client() {
     let mut external_writer = start_external_clipboard_writer(&external_text);
 
     let deadline = Instant::now() + Duration::from_secs(8);
+    let mut received_external_text = false;
+
     loop {
-        if let Ok(value) = clipboard.get_text() {
-            if value == external_text {
-                let status = external_writer
-                    .wait()
-                    .expect("wait for native clipboard writer");
-                assert!(
-                    status.success(),
-                    "native clipboard writer exited with {status}"
-                );
-                assert_eq!(value, external_text);
-                return;
-            }
+        if clipboard.get_text().ok().as_deref() == Some(external_text.as_str()) {
+            received_external_text = true;
+            break;
         }
 
         if Instant::now() >= deadline {
-            let _ = external_writer.kill();
-            let _ = external_writer.wait();
-            panic!("Rust could not paste text written by the independent native clipboard client");
+            break;
         }
         thread::sleep(Duration::from_millis(20));
     }
+
+    if !received_external_text {
+        let _ = external_writer.kill();
+    }
+    let status = external_writer
+        .wait()
+        .expect("wait for native clipboard writer");
+    assert!(
+        status.success(),
+        "native clipboard writer exited with {status}"
+    );
+    assert!(
+        received_external_text,
+        "Rust could not paste text written by the independent native clipboard client"
+    );
 }
 
 #[cfg(target_os = "linux")]
