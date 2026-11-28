@@ -75,7 +75,7 @@ impl FileLock {
         loop {
             match FileExt::try_lock_exclusive(&file) {
                 Ok(()) => return Ok(Self { file, path }),
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                Err(error) if is_lock_contention(&error) => {
                     if started.elapsed() >= timeout {
                         return Err(Error::TimedOut { path });
                     }
@@ -97,6 +97,24 @@ impl FileLock {
     pub fn unlock(self) -> Result<(), Error> {
         FileExt::unlock(&self.file)?;
         Ok(())
+    }
+}
+
+fn is_lock_contention(error: &io::Error) -> bool {
+    if error.kind() == io::ErrorKind::WouldBlock {
+        return true;
+    }
+
+    #[cfg(windows)]
+    {
+        // LockFileEx reports a conflicting lock as ERROR_LOCK_VIOLATION
+        // (33), which Rust currently exposes as ErrorKind::Uncategorized.
+        return matches!(error.raw_os_error(), Some(32) | Some(33));
+    }
+
+    #[cfg(not(windows))]
+    {
+        false
     }
 }
 
