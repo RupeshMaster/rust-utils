@@ -31,6 +31,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  reject-non-main-dispatch:
+    name: Reject manual releases outside main
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail with the required release ref
+        run: |
+          echo "::error::Manual crate publication is allowed only from refs/heads/main (received $GITHUB_REF)."
+          exit 1
+
   registry-preflight:
     name: Registry and package preflight (all crates)
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
