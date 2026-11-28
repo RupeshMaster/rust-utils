@@ -226,13 +226,13 @@ jobs:
         if: runner.os == 'Linux'
         env:
           RUST_UTILS_CLIPBOARD_INTEGRATION: "1"
-        run: xvfb-run -a cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+        run: xvfb-run -a cargo test -p rsutil-clip --test clipboard_roundtrip -- --nocapture
 
       - name: Copy and paste through an independent native client (Windows and macOS)
         if: runner.os != 'Linux'
         env:
           RUST_UTILS_CLIPBOARD_INTEGRATION: "1"
-        run: cargo test -p v06-clip --test clipboard_roundtrip -- --nocapture
+        run: cargo test -p rsutil-clip --test clipboard_roundtrip -- --nocapture
 
   markdown:
     name: Markdown
