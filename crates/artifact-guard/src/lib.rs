@@ -1,7 +1,9 @@
 //! Artifact hashing, Ed25519 signature verification, and SemVer requirement checks.
+
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
+
 use ed25519_dalek::VerifyingKey;
 use semver::{Version, VersionReq};
 use sha2::{Digest, Sha256};
@@ -12,7 +14,8 @@ pub enum Error {
     /// Reading artifact data failed.
     Io(io::Error),
     /// Input exceeded the configured maximum length.
-    TooLarge { /// Maximum permitted input size.
+    TooLarge {
+        /// Maximum permitted input size.
         maximum: u64,
     },
     /// A SHA-256 digest did not match the expected value.
@@ -28,44 +31,70 @@ pub enum Error {
     /// A semantic version requirement could not be parsed.
     InvalidRequirement,
 }
+
 impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Io(error) => write!(f, "artifact read failed: {error}"),
-            Self::TooLarge { maximum } => write!(f, "artifact exceeds maximum size of {maximum} bytes"),
-            Self::HashMismatch => f.write_str("SHA-256 digest mismatch"),
-            Self::InvalidPublicKey => f.write_str("invalid Ed25519 public key"),
-            Self::SignatureRejected => f.write_str("Ed25519 signature verification failed"),
-            Self::InvalidHex => f.write_str("invalid hexadecimal encoding"),
-            Self::InvalidVersion => f.write_str("invalid semantic version"),
-            Self::InvalidRequirement => f.write_str("invalid semantic version requirement"),
+            Self::Io(error) => write!(formatter, "artifact read failed: {error}"),
+            Self::TooLarge { maximum } => {
+                write!(formatter, "artifact exceeds maximum size of {maximum} bytes")
+            }
+            Self::HashMismatch => formatter.write_str("SHA-256 digest mismatch"),
+            Self::InvalidPublicKey => formatter.write_str("invalid Ed25519 public key"),
+            Self::SignatureRejected => {
+                formatter.write_str("Ed25519 signature verification failed")
+            }
+            Self::InvalidHex => formatter.write_str("invalid hexadecimal encoding"),
+            Self::InvalidVersion => formatter.write_str("invalid semantic version"),
+            Self::InvalidRequirement => {
+                formatter.write_str("invalid semantic version requirement")
+            }
         }
     }
 }
+
 impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self { Self::Io(error) => Some(error), _ => None }
+        match self {
+            Self::Io(error) => Some(error),
+            _ => None,
+        }
     }
 }
+
 impl From<io::Error> for Error {
-    fn from(error: io::Error) -> Self { Self::Io(error) }
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
 }
 
 /// Calculate the SHA-256 digest of an in-memory byte slice.
-pub fn sha256_bytes(bytes: &[u8]) -> [u8; 32] { Sha256::digest(bytes).into() }
+pub fn sha256_bytes(bytes: &[u8]) -> [u8; 32] {
+    Sha256::digest(bytes).into()
+}
 
 /// Calculate the SHA-256 digest of a reader, stopping if maximum_bytes is exceeded.
 pub fn sha256_reader<R: Read>(reader: &mut R, maximum_bytes: u64) -> Result<[u8; 32], Error> {
     let mut hasher = Sha256::new();
     let mut total = 0_u64;
     let mut buffer = [0_u8; 16 * 1024];
+
     loop {
         let count = reader.read(&mut buffer)?;
-        if count == 0 { break; }
+        if count == 0 {
+            break;
+        }
+
         total = total.saturating_add(count as u64);
-        if total > maximum_bytes { return Err(Error::TooLarge { maximum: maximum_bytes }); }
+        if total > maximum_bytes {
+            return Err(Error::TooLarge {
+                maximum: maximum_bytes,
+            });
+        }
+
         hasher.update(&buffer[..count]);
     }
+
     Ok(hasher.finalize().into())
 }
 
@@ -76,7 +105,11 @@ pub fn sha256_file(path: impl AsRef<Path>, maximum_bytes: u64) -> Result<[u8; 32
 
 /// Verify that bytes match the expected SHA-256 digest.
 pub fn verify_sha256(bytes: &[u8], expected: &[u8; 32]) -> Result<(), Error> {
-    if &sha256_bytes(bytes) == expected { Ok(()) } else { Err(Error::HashMismatch) }
+    if &sha256_bytes(bytes) == expected {
+        Ok(())
+    } else {
+        Err(Error::HashMismatch)
+    }
 }
 
 /// Verify an Ed25519 signature over the exact supplied message bytes.
@@ -90,32 +123,45 @@ pub fn verify_ed25519(
 ) -> Result<(), Error> {
     let key = VerifyingKey::from_bytes(public_key).map_err(|_| Error::InvalidPublicKey)?;
     let signature = ed25519_dalek::Signature::from_bytes(signature);
-    key.verify_strict(message, &signature).map_err(|_| Error::SignatureRejected)
+
+    key.verify_strict(message, &signature)
+        .map_err(|_| Error::SignatureRejected)
 }
 
 /// Decode a 32-byte public key from a 64-character hexadecimal string.
-pub fn parse_public_key_hex(value: &str) -> Result<[u8; 32], Error> { decode_hex(value) }
+pub fn parse_public_key_hex(value: &str) -> Result<[u8; 32], Error> {
+    decode_hex(value)
+}
 
 /// Decode a 64-byte signature from a 128-character hexadecimal string.
-pub fn parse_signature_hex(value: &str) -> Result<[u8; 64], Error> { decode_hex(value) }
+pub fn parse_signature_hex(value: &str) -> Result<[u8; 64], Error> {
+    decode_hex(value)
+}
 
 /// Return whether actual satisfies the supplied SemVer requirement.
 pub fn version_satisfies(actual: &str, requirement: &str) -> Result<bool, Error> {
     let version = Version::parse(actual).map_err(|_| Error::InvalidVersion)?;
     let requirement = VersionReq::parse(requirement).map_err(|_| Error::InvalidRequirement)?;
+
     Ok(requirement.matches(&version))
 }
+
 fn decode_hex<const N: usize>(value: &str) -> Result<[u8; N], Error> {
     let bytes = value.as_bytes();
-    if bytes.len() != N * 2 || !bytes.is_ascii() { return Err(Error::InvalidHex); }
+    if bytes.len() != N * 2 || !bytes.is_ascii() {
+        return Err(Error::InvalidHex);
+    }
+
     let mut output = [0_u8; N];
     for (index, output_byte) in output.iter_mut().enumerate() {
         let high = hex_nibble(bytes[index * 2]).ok_or(Error::InvalidHex)?;
         let low = hex_nibble(bytes[index * 2 + 1]).ok_or(Error::InvalidHex)?;
         *output_byte = (high << 4) | low;
     }
+
     Ok(output)
 }
+
 fn hex_nibble(value: u8) -> Option<u8> {
     match value {
         b'0'..=b'9' => Some(value - b'0'),
@@ -128,8 +174,8 @@ fn hex_nibble(value: u8) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::{
-        parse_public_key_hex, parse_signature_hex, sha256_bytes, sha256_reader,
-        version_satisfies, verify_ed25519, verify_sha256, Error,
+        parse_public_key_hex, parse_signature_hex, sha256_bytes, sha256_reader, version_satisfies,
+        verify_ed25519, verify_sha256, Error,
     };
     use std::io::Cursor;
 
@@ -137,31 +183,41 @@ mod tests {
     fn computes_the_standard_sha256_digest() {
         let digest = sha256_bytes(b"abc");
         let expected = [
-            0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea,
-            0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23,
-            0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c,
-            0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad,
+            0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae,
+            0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61,
+            0xf2, 0x00, 0x15, 0xad,
         ];
+
         assert_eq!(digest, expected);
         verify_sha256(b"abc", &expected).expect("matching digest");
-        assert!(matches!(verify_sha256(b"abd", &expected), Err(Error::HashMismatch)));
+        assert!(matches!(
+            verify_sha256(b"abd", &expected),
+            Err(Error::HashMismatch)
+        ));
     }
 
     #[test]
     fn bounded_reader_rejects_oversized_input() {
         let mut input = Cursor::new(b"12345");
-        assert!(matches!(sha256_reader(&mut input, 4), Err(Error::TooLarge { maximum: 4 })));
+
+        assert!(matches!(
+            sha256_reader(&mut input, 4),
+            Err(Error::TooLarge { maximum: 4 })
+        ));
     }
 
     #[test]
     fn verifies_an_ed25519_known_answer_vector() {
         let public_key = parse_public_key_hex(
-            "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
-        ).expect("valid public key");
+            "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        )
+        .expect("valid public key");
         let signature = parse_signature_hex(concat!(
             "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155",
             "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
-        )).expect("valid signature");
+        ))
+        .expect("valid signature");
+
         verify_ed25519(b"", &public_key, &signature).expect("valid RFC 8032 signature");
         assert!(verify_ed25519(b"changed", &public_key, &signature).is_err());
     }

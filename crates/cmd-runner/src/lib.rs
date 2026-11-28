@@ -172,11 +172,15 @@ impl fmt::Display for RunError {
         match self {
             Self::Spawn(error) => write!(formatter, "could not spawn process: {error}"),
             Self::Wait(error) => write!(formatter, "could not wait for process: {error}"),
-            Self::Terminate(error) => write!(formatter, "could not terminate timed-out process: {error}"),
+            Self::Terminate(error) => {
+                write!(formatter, "could not terminate timed-out process: {error}")
+            }
             Self::PipeUnavailable => formatter.write_str("child output pipe was unavailable"),
             Self::ReaderPanicked => formatter.write_str("child output reader thread panicked"),
             Self::OutputRead(error) => write!(formatter, "could not read child output: {error}"),
-            Self::TimedOut { timeout } => write!(formatter, "process exceeded timeout of {timeout:?}"),
+            Self::TimedOut { timeout } => {
+                write!(formatter, "process exceeded timeout of {timeout:?}")
+            }
         }
     }
 }
@@ -208,6 +212,7 @@ impl Runner {
         let mut command = Command::new(&spec.program);
         command
             .args(&spec.args)
+            .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
@@ -330,5 +335,17 @@ mod tests {
 
         assert_eq!(output.stdout, b"1234");
         assert!(output.stdout_truncated);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn kills_a_child_that_exceeds_its_timeout() {
+        let result = Runner::new().run(
+            CommandSpec::new("sh")
+                .args(["-c", "sleep 1"])
+                .timeout(Duration::from_millis(20)),
+        );
+
+        assert!(matches!(result, Err(super::RunError::TimedOut { .. })));
     }
 }

@@ -1,4 +1,5 @@
 //! Synchronous retry policies, exponential backoff, jitter, and monotonic deadlines.
+
 use std::error::Error as StdError;
 use std::fmt;
 use std::thread;
@@ -13,6 +14,7 @@ pub struct RetryPolicy {
     multiplier: u32,
     jitter_fraction: f64,
 }
+
 impl Default for RetryPolicy {
     fn default() -> Self {
         Self {
@@ -24,16 +26,22 @@ impl Default for RetryPolicy {
         }
     }
 }
+
 impl RetryPolicy {
     /// Create a policy with the specified maximum attempts, including the first call.
     pub fn new(maximum_attempts: usize) -> Self {
-        Self { maximum_attempts: maximum_attempts.max(1), ..Self::default() }
+        Self {
+            maximum_attempts: maximum_attempts.max(1),
+            ..Self::default()
+        }
     }
+
     /// Set the maximum attempts, including the first call.
     pub fn max_attempts(mut self, maximum_attempts: usize) -> Self {
         self.maximum_attempts = maximum_attempts.max(1);
         self
     }
+
     /// Configure exponential backoff.
     pub fn backoff(
         mut self,
@@ -46,7 +54,9 @@ impl RetryPolicy {
         self.multiplier = multiplier.max(1);
         self
     }
+
     /// Configure symmetric random jitter in the range from 0.0 to 1.0.
+    ///
     /// For example, 0.2 varies each delay by up to 20 percent in either direction.
     pub fn jitter(mut self, fraction: f64) -> Self {
         self.jitter_fraction = if fraction.is_finite() {
@@ -56,19 +66,31 @@ impl RetryPolicy {
         };
         self
     }
+
     /// Calculate the delay before a retry numbered from one.
     pub fn delay_for_retry(&self, retry_number: usize) -> Duration {
         let exponent = u32::try_from(retry_number.saturating_sub(1)).unwrap_or(u32::MAX);
         let factor = self.multiplier.saturating_pow(exponent);
-        let base = self.initial_delay.saturating_mul(factor).min(self.maximum_delay);
-        if self.jitter_fraction == 0.0 || base.is_zero() { return base; }
+        let base = self
+            .initial_delay
+            .saturating_mul(factor)
+            .min(self.maximum_delay);
+
+        if self.jitter_fraction == 0.0 || base.is_zero() {
+            return base;
+        }
+
         let spread = self.jitter_fraction;
         let scale = (1.0 - spread) + (fastrand::f64() * spread * 2.0);
         let seconds = (base.as_secs_f64() * scale).min(self.maximum_delay.as_secs_f64());
+
         Duration::from_secs_f64(seconds)
     }
+
     /// Return the maximum number of attempts.
-    pub const fn maximum_attempts(&self) -> usize { self.maximum_attempts }
+    pub const fn maximum_attempts(&self) -> usize {
+        self.maximum_attempts
+    }
 }
 
 /// The final retry failure, including the number of attempts made.
@@ -79,13 +101,21 @@ pub struct RetryError<E> {
     /// Error returned by the final operation attempt.
     pub source: E,
 }
+
 impl<E: fmt::Display> fmt::Display for RetryError<E> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "operation failed after {} attempt(s): {}", self.attempts, self.source)
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "operation failed after {} attempt(s): {}",
+            self.attempts, self.source
+        )
     }
 }
+
 impl<E: StdError + 'static> StdError for RetryError<E> {
-    fn source(&self) -> Option<&(dyn StdError + 'static)> { Some(&self.source) }
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        Some(&self.source)
+    }
 }
 
 /// Run an operation until it succeeds, a failure is not retryable, or attempts are exhausted.
@@ -99,14 +129,20 @@ where
     P: FnMut(&E) -> bool,
 {
     let mut attempt = 0;
+
     loop {
         attempt += 1;
+
         match operation() {
             Ok(value) => return Ok(value),
             Err(source) => {
                 if attempt >= policy.maximum_attempts || !should_retry(&source) {
-                    return Err(RetryError { attempts: attempt, source });
+                    return Err(RetryError {
+                        attempts: attempt,
+                        source,
+                    });
                 }
+
                 thread::sleep(policy.delay_for_retry(attempt));
             }
         }
@@ -114,7 +150,10 @@ where
 }
 
 /// Retry every error until success or the configured maximum attempt count.
-pub fn retry<T, E, F>(policy: RetryPolicy, operation: F) -> Result<T, RetryError<E>>
+pub fn retry<T, E, F>(
+    policy: RetryPolicy,
+    operation: F,
+) -> Result<T, RetryError<E>>
 where
     F: FnMut() -> Result<T, E>,
 {
@@ -127,35 +166,53 @@ pub struct Deadline {
     started_at: Instant,
     timeout: Duration,
 }
+
 impl Deadline {
     /// Create a deadline that expires after timeout.
     pub fn after(timeout: Duration) -> Self {
-        Self { started_at: Instant::now(), timeout }
+        Self {
+            started_at: Instant::now(),
+            timeout,
+        }
     }
+
     /// Return whether the deadline has expired.
-    pub fn is_elapsed(&self) -> bool { self.started_at.elapsed() >= self.timeout }
+    pub fn is_elapsed(&self) -> bool {
+        self.started_at.elapsed() >= self.timeout
+    }
+
     /// Return the remaining duration, or zero when expired.
     pub fn remaining(&self) -> Duration {
         self.timeout.saturating_sub(self.started_at.elapsed())
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::{retry_if, Deadline, RetryPolicy};
     use std::cell::Cell;
     use std::time::Duration;
+
     #[test]
     fn retries_until_operation_succeeds() {
         let calls = Cell::new(0);
         let policy = RetryPolicy::new(3).backoff(Duration::ZERO, Duration::ZERO, 2);
+
         let result = retry_if(policy, |_| true, || {
             let current = calls.get() + 1;
             calls.set(current);
-            if current < 3 { Err("temporary") } else { Ok(42) }
+
+            if current < 3 {
+                Err("temporary")
+            } else {
+                Ok(42)
+            }
         });
+
         assert_eq!(result, Ok(42));
         assert_eq!(calls.get(), 3);
     }
+
     #[test]
     fn does_not_retry_permanent_errors() {
         let calls = Cell::new(0);
@@ -163,13 +220,16 @@ mod tests {
             calls.set(calls.get() + 1);
             Err::<(), _>("permanent")
         });
+
         assert_eq!(result.expect_err("failure").attempts, 1);
         assert_eq!(calls.get(), 1);
     }
+
     #[test]
     fn deadline_counts_down_monotonically() {
         let deadline = Deadline::after(Duration::from_millis(1));
         std::thread::sleep(Duration::from_millis(5));
+
         assert!(deadline.is_elapsed());
         assert!(deadline.remaining().is_zero());
     }

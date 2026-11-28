@@ -54,7 +54,9 @@ impl From<io::Error> for Error {
 ///
 /// The destination's parent directory must already exist. The temporary file is
 /// flushed and synchronized before it is persisted. Atomic visibility depends on
-/// the guarantees of the underlying filesystem and rename implementation.
+/// the guarantees of the underlying filesystem and rename implementation. The
+/// replacement uses the temporary file's metadata; an existing destination's
+/// permissions and other metadata are not preserved.
 pub fn atomic_write(destination: impl AsRef<Path>, contents: &[u8]) -> Result<(), Error> {
     let destination = destination.as_ref();
     if destination.file_name().is_none() {
@@ -69,7 +71,10 @@ pub fn atomic_write(destination: impl AsRef<Path>, contents: &[u8]) -> Result<()
     let mut temporary = NamedTempFile::new_in(parent)?;
     temporary.write_all(contents)?;
     temporary.as_file().sync_all()?;
-    temporary.persist(destination).map_err(|error| Error::Io(error.error))?;
+    temporary
+        .persist(destination)
+        .map_err(|error| Error::Io(error.error))?;
+
     Ok(())
 }
 
@@ -88,6 +93,7 @@ pub fn read_file_bounded(
             maximum: maximum_bytes,
         });
     }
+
     Ok(bytes)
 }
 
@@ -97,7 +103,14 @@ pub fn read_file_bounded(
 /// attacks performed between validation and a later filesystem operation.
 pub fn validate_relative_path(path: impl AsRef<Path>) -> Result<PathBuf, Error> {
     let path = path.as_ref();
-    if path.as_os_str().is_empty() || path.is_absolute() {
+    let text = path.as_os_str().to_string_lossy();
+
+    if text.is_empty()
+        || text.contains('\0')
+        || text.contains('\\')
+        || text.contains(':')
+        || path.is_absolute()
+    {
         return Err(Error::UnsafePath);
     }
 
@@ -126,12 +139,14 @@ pub fn validate_archive_entry(name: &str) -> Result<PathBuf, Error> {
     }
 
     let parts: Vec<&str> = name.split('/').collect();
-    if parts.iter().any(|part| part.is_empty() || *part == "." || *part == "..") {
+    if parts
+        .iter()
+        .any(|part| part.is_empty() || *part == "." || *part == "..")
+    {
         return Err(Error::UnsafePath);
     }
 
-    let path = PathBuf::from(name);
-    validate_relative_path(path)
+    validate_relative_path(name)
 }
 
 #[cfg(test)]
@@ -169,6 +184,8 @@ mod tests {
     fn validates_relative_and_archive_paths() {
         assert!(validate_relative_path("data/config.json").is_ok());
         assert!(validate_relative_path("../secret").is_err());
+        assert!(validate_relative_path("C:/outside.txt").is_err());
+        assert!(validate_relative_path("nested\\outside.txt").is_err());
         assert!(validate_archive_entry("images/icon.png").is_ok());
         assert!(validate_archive_entry("../outside.txt").is_err());
         assert!(validate_archive_entry("C:/outside.txt").is_err());
