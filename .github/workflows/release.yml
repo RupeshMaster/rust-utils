@@ -100,6 +100,9 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
 
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Check all crate names against crates.io
         run: python3 scripts/release/check-crate-names.py
 
@@ -144,6 +147,9 @@ jobs:
         with:
           toolchain: stable
           components: rustfmt, clippy
+
+      - name: Restore and save Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Resolve crate and verify tag version
         id: package
