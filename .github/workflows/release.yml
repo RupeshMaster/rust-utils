@@ -9,22 +9,22 @@ on:
 permissions:
   contents: read
 
-# Manual runs on main publish all eleven independently versioned crates.
-# Tag pushes remain a one-crate release path.
+# Manual runs on main perform a full registry and package preflight only.
+# Tag pushes publish exactly one independently versioned crate.
 concurrency:
-  group: crate-release-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  group: crate-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    name: Select and validate release targets
-    if: ${{ github.event_name == 'push' || github.ref == 'refs/heads/main' }}
+  registry-preflight:
+    name: Registry and package preflight (all crates)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    outputs:
-      matrix: ${{ steps.targets.outputs.matrix }}
+    permissions:
+      contents: read
     steps:
-      - name: Check out source and tags
+      - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -34,62 +34,46 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
+          components: rustfmt, clippy
 
-      - name: Resolve release targets
-        id: targets
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          GITHUB_REF: ${{ github.ref }}
-        run: python3 scripts/release/select-release-targets.py
+      - name: Check all crate names against crates.io
+        run: python3 scripts/release/check-crate-names.py
+
+      - name: Validate workspace metadata
+        run: cargo metadata --no-deps --format-version 1
+
+      - name: Run complete quality and packageability gates
+        run: python3 scripts/ci/check-rust-workspace.py all
 
   publish:
-    name: Publish ${{ matrix.name }} ${{ matrix.version }}
-    needs: prepare
-    if: ${{ needs.prepare.result == 'success' }}
+    name: Publish one tagged crate
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/rsutil-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
     permissions:
       contents: write
       id-token: write
-    strategy:
-      fail-fast: false
-      max-parallel: 11
-      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       # Bootstrap credential for first publication only. Remove after all
       # packages have Trusted Publishing configured.
       CRATES_IO_API_TOKEN: ${{ secrets.CRATES_IO_API_TOKEN }}
     steps:
-      - name: Check out source
+      - name: Check out source and tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Require the release commit to be on main
+      - name: Require the tagged commit to be on main
         env:
           GH_SHA: ${{ github.sha }}
         run: |
           git fetch origin main
           git merge-base --is-ancestor "$GH_SHA" origin/main || {
-            echo "::error::Release commits must be reachable from main."
+            echo "::error::Release tags must point to a commit reachable from main."
             exit 1
           }
-
-      - name: Validate release tag is unused or points to this commit
-        env:
-          TAG: ${{ matrix.tag }}
-          GH_SHA: ${{ github.sha }}
-        run: |
-          if git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
-            TAG_SHA="$(git rev-list -n 1 "$TAG")"
-            if [ "$TAG_SHA" != "$GH_SHA" ]; then
-              echo "::error::Existing tag $TAG points to $TAG_SHA, not release commit $GH_SHA."
-              exit 1
-            fi
-          fi
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
@@ -97,36 +81,13 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
 
-      - name: Verify selected crate metadata
-        env:
-          PACKAGE: ${{ matrix.name }}
-          VERSION: ${{ matrix.version }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import subprocess
-
-          metadata = json.loads(
-              subprocess.check_output(
-                  ["cargo", "metadata", "--no-deps", "--format-version", "1"],
-                  text=True,
-              )
-          )
-          matches = [
-              package for package in metadata["packages"]
-              if package["name"] == os.environ["PACKAGE"]
-          ]
-          if len(matches) != 1 or matches[0]["version"] != os.environ["VERSION"]:
-              raise SystemExit(
-                  f"Cargo metadata mismatch for {os.environ['PACKAGE']} "
-                  f"{os.environ['VERSION']}"
-              )
-          PY
+      - name: Resolve crate and verify tag version
+        id: package
+        run: python3 scripts/release/resolve-package.py "${GITHUB_REF_NAME}"
 
       - name: Run selected crate release gates
         env:
-          PACKAGE: ${{ matrix.name }}
+          PACKAGE: ${{ steps.package.outputs.name }}
         run: |
           set -euo pipefail
           cargo fmt --all -- --check
@@ -138,14 +99,14 @@ jobs:
       - name: Check crates.io publication state
         id: publication
         env:
-          PACKAGE: ${{ matrix.name }}
-          VERSION: ${{ matrix.version }}
+          PACKAGE: ${{ steps.package.outputs.name }}
+          VERSION: ${{ steps.package.outputs.version }}
         run: python3 scripts/release/check-publication.py "$PACKAGE" "$VERSION"
 
       - name: Verify the selected crate can be published
         if: steps.publication.outputs.needs_publish == 'true'
         env:
-          PACKAGE: ${{ matrix.name }}
+          PACKAGE: ${{ steps.package.outputs.name }}
         run: cargo publish --dry-run --package "$PACKAGE"
 
       - name: Authenticate with crates.io Trusted Publishing
@@ -156,36 +117,22 @@ jobs:
       - name: Publish the selected crate
         if: steps.publication.outputs.needs_publish == 'true'
         env:
-          PACKAGE: ${{ matrix.name }}
-          VERSION: ${{ matrix.version }}
+          PACKAGE: ${{ steps.package.outputs.name }}
+          VERSION: ${{ steps.package.outputs.version }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_API_TOKEN || steps.crates_io_auth.outputs.token }}
         run: python3 scripts/release/publish-package.py "$PACKAGE" "$VERSION"
 
       - name: Create matching GitHub Release if missing
         env:
           GH_TOKEN: ${{ github.token }}
-          PACKAGE: ${{ matrix.name }}
-          VERSION: ${{ matrix.version }}
-          TAG: ${{ matrix.tag }}
-          GH_SHA: ${{ github.sha }}
-          EVENT_NAME: ${{ github.event_name }}
+          PACKAGE: ${{ steps.package.outputs.name }}
+          VERSION: ${{ steps.package.outputs.version }}
         run: |
-          set -euo pipefail
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "GitHub Release $TAG already exists; leaving it unchanged."
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "GitHub Release already exists; leaving it unchanged."
           else
-            if git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
-              TAG_SHA="$(git rev-list -n 1 "$TAG")"
-              if [ "$TAG_SHA" != "$GH_SHA" ]; then
-                echo "::error::Existing tag $TAG points to $TAG_SHA, not release commit $GH_SHA."
-                exit 1
-              fi
-            else
-              git tag "$TAG" "$GH_SHA"
-              git push origin "refs/tags/$TAG"
-            fi
-            gh release create "$TAG" \
+            gh release create "${GITHUB_REF_NAME}" \
               --verify-tag \
               --title "$PACKAGE $VERSION" \
-              --notes "Published $PACKAGE $VERSION to crates.io from commit $GH_SHA."
+              --notes "Published $PACKAGE $VERSION to crates.io from commit ${GITHUB_SHA}."
           fi
