@@ -11,13 +11,63 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-\${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+  CARGO_BUILD_WARNINGS: deny
+  RUSTFLAGS: "-D warnings"
+
 jobs:
-  rust:
-    name: Rust (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+  rust-lint:
+    name: Rust lint and workspace check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          components: rustfmt
+
+      - name: Check formatting
+        run: python3 scripts/ci/check-rust-workspace.py fmt
+
+      - name: Check all workspace targets and features
+        run: python3 scripts/ci/check-rust-workspace.py check
+
+  rust-clippy:
+    name: Rust Clippy (warnings denied)
+    needs: [rust-lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Run Clippy across all targets and features
+        run: python3 scripts/ci/check-rust-workspace.py clippy
+
+  rust-test:
+    name: Rust tests (\${{ matrix.os }})
+    needs: [rust-clippy]
+    runs-on: \${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -28,25 +78,62 @@ jobs:
           - macos-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
-          components: rustfmt, clippy
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      - name: Test every workspace crate, target, and feature
+        run: python3 scripts/ci/check-rust-workspace.py test
+
+  rust-package:
+    name: Verify package contents and publication builds
+    needs: [rust-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.13"
+          persist-credentials: false
 
-      - name: Run package-by-package quality gates
-        run: python scripts/ci/check-rust-workspace.py
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+
+      - name: Verify every crate can be packaged
+        run: python3 scripts/ci/check-rust-workspace.py package
+
+  rust-docs:
+    name: Rust documentation (warnings denied)
+    needs: [rust-clippy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUSTDOCFLAGS: "-D warnings"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+
+      - name: Build workspace documentation
+        run: python3 scripts/ci/check-rust-workspace.py docs
 
   clipboard:
-    name: Clipboard integration (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Clipboard integration (\${{ matrix.os }})
+    needs: [rust-clippy]
+    runs-on: \${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -57,13 +144,14 @@ jobs:
           - macos-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
-          components: rustfmt, clippy
 
       - name: Install Linux clipboard test tools
         if: runner.os == 'Linux'
@@ -89,7 +177,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Lint Markdown
         uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
@@ -104,7 +194,60 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Lint workflows
         uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
+
+  summary:
+    name: CI conclusion
+    needs:
+      - rust-lint
+      - rust-clippy
+      - rust-test
+      - rust-package
+      - rust-docs
+      - clipboard
+      - markdown
+      - workflows
+    if: \${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: none
+    steps:
+      - name: Report every job and enforce the aggregate result
+        env:
+          NEEDS_JSON: \${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          jobs = json.loads(os.environ["NEEDS_JSON"])
+          failed = []
+          lines = [
+              "## CI job summary",
+              "",
+              "| Job | Result |",
+              "|---|---|",
+          ]
+          for name, details in sorted(jobs.items()):
+              result = details.get("result", "unknown")
+              lines.append(f"| \`{name}\` | **{result}** |")
+              if result != "success":
+                  failed.append((name, result))
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\\n".join(lines) + "\\n")
+
+          if failed:
+              for name, result in failed:
+                  print(f"FAILED: {name} -> {result}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"All {len(jobs)} required CI jobs succeeded.")
+          PY
