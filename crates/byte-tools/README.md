@@ -11,9 +11,9 @@ rsutil-bytes = "0.1"
 
 ## Public API
 
-`ByteReader<'a>::new(&[u8])` creates a borrowing cursor. position(), remaining(), and is_empty() inspect it. peek_bytes(n) does not advance; read_bytes(n) and `read_array::<N>()` advance; skip(n) advances without returning data. Typed reads: read_u8, read_i8, and read_u16/i16/u32/i32/u64/i64/f32/f64 with _le or _be suffixes. Multi-byte reads always specify byte order; floats are IEEE-754.
+`ByteReader<'a>::new(&[u8])` creates a borrowing cursor. `position()`, `remaining()`, and `is_empty()` inspect it. `peek_bytes(n)` does not advance; `read_bytes(n)` and `read_array::<N>()` advance; `skip(n)` advances without returning data. Typed reads: `read_u8`, `read_i8`, and `read_u16`/`read_i16`/`read_u32`/`read_i32`/`read_u64`/`read_i64`/`read_f32`/`read_f64` with `_le` or `_be` suffixes. Multi-byte reads always specify byte order; floats are IEEE-754.
 
-`ReadError::UnexpectedEof { needed, remaining }` describes insufficient input. `ByteBase::Decimal` uses 1000-based kB/MB/...; `ByteBase::Binary` uses 1024-based KiB/MiB/.... `format_bytes(bytes, base)` returns String.
+`ReadError::UnexpectedEof { needed, remaining }` describes insufficient input. `ByteBase::Decimal` uses 1000-based kB/MB/...; `ByteBase::Binary` uses 1024-based KiB/MiB/.... `format_bytes(bytes, base)` returns `String`.
 
 ## Usage
 
@@ -34,6 +34,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 | Error | Meaning | Recovery |
 | --- | --- | --- |
-| UnexpectedEof { needed, remaining } | Requested operation needs more bytes. | Validate packet length and cursor position before parsing. |
+| `UnexpectedEof { needed, remaining }` | Requested operation needs more bytes. | Validate packet length and cursor position before parsing. |
 
 Failed reads and skip leave the cursor unchanged; peek never advances. Do not silently pad truncated input unless the format explicitly requires it.

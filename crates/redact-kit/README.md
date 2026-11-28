@@ -11,7 +11,7 @@ rsutil-redact = "0.1"
 
 ## Public API
 
-Secret::new(value) wraps a value; expose(&self) borrows it; into_inner(self) consumes the wrapper. Debug for Secret<T> prints exactly Secret([REDACTED]). Redactor::new() creates an empty redactor; register_secret(secret) registers a unique non-empty string; with_secret(secret) is the builder form; redact(input) replaces literal occurrences with [REDACTED], longest secrets first; secret_count() returns the number of registered strings.
+`Secret::new(value)` wraps a value; `expose(&self)` borrows it; `into_inner(self)` consumes the wrapper. Debug for `Secret<T>` prints exactly `Secret([REDACTED])`. `Redactor::new()` creates an empty redactor; `register_secret(secret)` registers a unique non-empty string; `with_secret(secret)` is the builder form; `redact(input)` replaces literal occurrences with `[REDACTED]`, longest secrets first; `secret_count()` returns the number of registered strings.
 
 ## Usage
 
@@ -31,4 +31,4 @@ fn main() {
 
 The public API is infallible and has no crate-specific error. Empty registrations are ignored. If a value remains in output, register its exact literal before redacting. Matching is case-sensitive and does not discover unregistered, transformed, or encoded secrets.
 
-Secret protects Debug only; it does not prevent explicit formatting through expose, serialization, cloning, memory inspection, or logging the raw inner value. Treat expose and into_inner as sensitive operations.
+`Secret` protects Debug only; it does not prevent explicit formatting through `expose`, serialization, cloning, memory inspection, or logging the raw inner value. Treat `expose` and `into_inner` as sensitive operations.
