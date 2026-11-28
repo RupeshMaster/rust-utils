@@ -10,7 +10,7 @@ All initial packages start at version 0.1.0. Published versions are immutable: n
 
 The single `release.yml` workflow supports two entry points:
 
-- **Manual dispatch on `main`:** choose `full` to release all eleven crates, or `selected` and tick one or more crate checkboxes. The workflow creates one independent matrix job per selected crate. Selecting `selected` without checking a crate is rejected before publication.
+- **Manual dispatch on `main`:** the workflow accepts no user-supplied inputs and always releases all eleven crates. This keeps the build output independent of dispatch parameters and satisfies the repository's workflow security policy. The workflow creates one independent matrix job per crate.
 - **Version tag push:** a `rsutil-<crate>-v<version>` tag continues to select exactly one crate, preserving the tag-driven release path.
 
 For each selected crate, the workflow validates its current Cargo.toml version, confirms the commit is reachable from `main`, runs formatting, tests, Clippy, rustdoc and package verification, checks crates.io, performs `cargo publish --dry-run` when needed, publishes only that crate, and creates its matching GitHub Release and version tag. Matrix jobs use `fail-fast: false`, so a failure in one crate does not cancel the other selected releases. Each crate has an independent result.
