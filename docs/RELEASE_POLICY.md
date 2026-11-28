@@ -22,7 +22,7 @@ v06-bytes-v0.1.0
 v06-clip-v0.1.0
 ~~~
 
-The release workflow verifies the package and exact version from Cargo metadata, runs tests, Clippy, rustdoc, package inspection and `cargo publish --dry-run`, then publishes only the selected crate and creates its matching GitHub Release.
+The single `release.yml` workflow handles both manual registry preflight and tag-driven publication. Each `v06-<package>-v<version>` tag selects exactly one crate; its run verifies the package and exact version from Cargo metadata, checks that the tagged commit is reachable from `main`, runs tests, Clippy, rustdoc, package verification and `cargo publish --dry-run`, then publishes only that crate and creates its matching GitHub Release. Release runs for the same tag are serialized.
 
 The publish step checks crates.io immediately before publishing. If that exact version is already present under this repository, it skips the duplicate upload and continues to the GitHub Release. This makes reruns safe when crates.io publication succeeded but a later GitHub Release step failed. Registry lookup failures or repository metadata mismatches fail closed.
 
@@ -36,7 +36,7 @@ The publish step checks crates.io immediately before publishing. If that exact v
 
 The workflow uses the API token only for first publication. A crate cannot configure Trusted Publishing until it exists on crates.io.
 
-Before the first tag, run the **Crate registry preflight** workflow from the Actions tab. It checks all eleven package names against the live crates.io registry and runs the packageability gates. Name availability is time-sensitive and is not reserved by this check.
+Before the first tag, run the **Crate release** workflow manually from the Actions tab on `main`. A manual run performs the registry preflight for all eleven package names and runs the complete workspace quality and packageability gates; it does not publish anything. Name availability is time-sensitive and is not reserved by this check.
 
 ## Trusted Publishing
 
