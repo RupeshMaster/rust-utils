@@ -6,13 +6,11 @@ on:
     paths:
       - "crates/**/*.rs"
       - "crates/**/Cargo.toml"
-      - ".github/workflows/codeql.yml"
   pull_request:
     branches: [main]
     paths:
       - "crates/**/*.rs"
       - "crates/**/Cargo.toml"
-      - ".github/workflows/codeql.yml"
   workflow_dispatch:
 
 permissions:
