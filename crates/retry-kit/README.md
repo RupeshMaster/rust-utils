@@ -1,4 +1,4 @@
-# v06-retry
+# rsutil-retry
 
 Synchronous retry policies with bounded attempts, exponential backoff, optional jitter, retry predicates, and monotonic deadlines.
 
@@ -6,13 +6,13 @@ Synchronous retry policies with bounded attempts, exponential backoff, optional 
 
 ~~~toml
 [dependencies]
-v06-retry = "0.1.0"
+rsutil-retry = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-use v06_retry::{retry_if, RetryPolicy};
+use rsutil_retry::{retry_if, RetryPolicy};
 
 let policy = RetryPolicy::default()
     .max_attempts(5)
