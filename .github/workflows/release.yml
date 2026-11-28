@@ -5,75 +5,11 @@ on:
     tags:
       - "rsutil-*-v*"
   workflow_dispatch:
-    inputs:
-      release_mode:
-        description: "Release every crate or only the checked crates"
-        type: choice
-        options:
-          - full
-          - selected
-        default: selected
-        required: true
-      release_artifact:
-        description: "rsutil-artifact"
-        type: boolean
-        default: false
-        required: false
-      release_bytes:
-        description: "rsutil-bytes"
-        type: boolean
-        default: false
-        required: false
-      release_runner:
-        description: "rsutil-runner"
-        type: boolean
-        default: false
-        required: false
-      release_config:
-        description: "rsutil-config"
-        type: boolean
-        default: false
-        required: false
-      release_clip:
-        description: "rsutil-clip"
-        type: boolean
-        default: false
-        required: false
-      release_fs:
-        description: "rsutil-fs"
-        type: boolean
-        default: false
-        required: false
-      release_lock:
-        description: "rsutil-lock"
-        type: boolean
-        default: false
-        required: false
-      release_redact:
-        description: "rsutil-redact"
-        type: boolean
-        default: false
-        required: false
-      release_retry:
-        description: "rsutil-retry"
-        type: boolean
-        default: false
-        required: false
-      release_shutdown:
-        description: "rsutil-shutdown"
-        type: boolean
-        default: false
-        required: false
-      release_system:
-        description: "rsutil-system"
-        type: boolean
-        default: false
-        required: false
 
 permissions:
   contents: read
 
-# Manual runs on main select a set of independently versioned crates.
+# Manual runs on main publish all eleven independently versioned crates.
 # Tag pushes remain a one-crate release path.
 concurrency:
   group: crate-release-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
@@ -105,18 +41,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           GITHUB_REF: ${{ github.ref }}
-          RELEASE_MODE: ${{ inputs.release_mode }}
-          RELEASE_ARTIFACT: ${{ inputs.release_artifact }}
-          RELEASE_BYTES: ${{ inputs.release_bytes }}
-          RELEASE_RUNNER: ${{ inputs.release_runner }}
-          RELEASE_CONFIG: ${{ inputs.release_config }}
-          RELEASE_CLIP: ${{ inputs.release_clip }}
-          RELEASE_FS: ${{ inputs.release_fs }}
-          RELEASE_LOCK: ${{ inputs.release_lock }}
-          RELEASE_REDACT: ${{ inputs.release_redact }}
-          RELEASE_RETRY: ${{ inputs.release_retry }}
-          RELEASE_SHUTDOWN: ${{ inputs.release_shutdown }}
-          RELEASE_SYSTEM: ${{ inputs.release_system }}
         run: python3 scripts/release/select-release-targets.py
 
   publish:
