@@ -27,7 +27,7 @@ The release workflow checks that the package is in the workspace and that the ta
 ## First publication bootstrap
 
 1. Create a crates.io account by signing in with GitHub and verify the account email.
-2. Generate a crates.io API token with permission to publish crates.
+2. Generate a crates.io API token with the publish-new permission. This is sufficient for the initial publication of new package names.
 3. Add it to the GitHub repository as an Actions secret named CRATES_IO_API_TOKEN. Never commit the token or paste it into chat.
 4. Push one matching version tag per crate. The workflow uses the API token for the initial publication.
 
@@ -40,10 +40,10 @@ After the first publication of each crate, open that crate's crates.io Settings 
 - Provider: GitHub Actions
 - Repository owner: Vider06
 - Repository: rust-utils
-- Workflow: .github/workflows/release.yml
+- Workflow: release.yml
 - Environment: release
 
-Repeat this for every crate. Once all eleven crates are configured, delete the CRATES_IO_API_TOKEN repository secret. Subsequent tags will authenticate with a short-lived OIDC token from crates-io-auth-action.
+Repeat this for every crate. Once all eleven crates are configured, delete the CRATES_IO_API_TOKEN repository secret. Subsequent tags will authenticate with a short-lived OIDC token from crates-io-auth-action instead of a stored API token.
 
 The GitHub Actions environment named release must exist. Configure deployment-tag restrictions for v06-* if desired. Keep release permissions limited to contents: write and id-token: write.
 
