@@ -19,7 +19,7 @@ from pathlib import Path
 
 TAG_PATTERN = re.compile(
     r"(?P<package>rsutil-[a-z]+)-v"
-    r"(?P<version>(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*))"
+    r"(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
 )
 
 
