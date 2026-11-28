@@ -1,22 +1,56 @@
-name: Release
+name: Crate release
 
 on:
   push:
     tags:
       - "v06-*-v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A shared queue prevents two crate publications from running concurrently.
+# Each tag resolves to and publishes exactly one workspace package.
 concurrency:
-  group: crate-release-${{ github.ref }}
+  group: crates-io-publication
   cancel-in-progress: false
+  queue: max
 
 jobs:
-  publish:
-    name: Publish tagged crate
+  registry-preflight:
+    name: Registry and package preflight (all crates)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Check all crate names against crates.io
+        run: python3 scripts/release/check-crate-names.py
+
+      - name: Validate workspace metadata
+        run: cargo metadata --no-deps --format-version 1
+
+      - name: Run complete quality and packageability gates
+        run: python3 scripts/ci/check-rust-workspace.py all
+
+  publish:
+    name: Publish one tagged crate
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v06-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment: release
     permissions:
       contents: write
@@ -26,25 +60,42 @@ jobs:
       # packages have Trusted Publishing configured.
       CRATES_IO_API_TOKEN: ${{ secrets.CRATES_IO_API_TOKEN }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@v7
+      - name: Check out source and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Require the tagged commit to be on main
+        env:
+          GH_SHA: ${{ github.sha }}
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GH_SHA" origin/main || {
+            echo "::error::Release tags must point to a commit reachable from main."
+            exit 1
+          }
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
 
       - name: Resolve crate and verify tag version
         id: package
         run: python3 scripts/release/resolve-package.py "${GITHUB_REF_NAME}"
 
-      - name: Run release quality gates
+      - name: Run selected crate release gates
         env:
           PACKAGE: ${{ steps.package.outputs.name }}
         run: |
+          set -euo pipefail
           cargo fmt --all -- --check
           cargo test --package "$PACKAGE" --all-targets --all-features
           cargo clippy --package "$PACKAGE" --all-targets --all-features -- -D warnings
-          cargo doc --package "$PACKAGE" --no-deps --all-features
-          cargo package --list --package "$PACKAGE"
+          RUSTDOCFLAGS="-D warnings" cargo doc --package "$PACKAGE" --no-deps --all-features
+          cargo package --package "$PACKAGE"
           cargo publish --dry-run --package "$PACKAGE"
 
       - name: Check crates.io publication state
@@ -59,7 +110,7 @@ jobs:
         if: steps.publication.outputs.needs_publish == 'true' && env.CRATES_IO_API_TOKEN == ''
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
-      - name: Publish crate (safe to retry)
+      - name: Publish the selected crate
         if: steps.publication.outputs.needs_publish == 'true'
         env:
           PACKAGE: ${{ steps.package.outputs.name }}
@@ -67,7 +118,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_API_TOKEN || steps.crates_io_auth.outputs.token }}
         run: python3 scripts/release/publish-package.py "$PACKAGE" "$VERSION"
 
-      - name: Create GitHub Release if missing
+      - name: Create matching GitHub Release if missing
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ steps.package.outputs.name }}
