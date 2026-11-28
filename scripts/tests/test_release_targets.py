@@ -27,38 +27,18 @@ class ReleaseTargetSelectionTests(unittest.TestCase):
         result = {
             "EVENT_NAME": "workflow_dispatch",
             "GITHUB_REF": "refs/heads/main",
-            "RELEASE_MODE": "selected",
         }
         result.update(overrides)
         return result
 
-    def test_full_selects_all_eleven_crates(self) -> None:
-        targets = select_release_targets.select_targets(
-            self.environment(RELEASE_MODE="full"), METADATA
-        )
+    def test_manual_dispatch_selects_all_eleven_crates_without_inputs(self) -> None:
+        targets = select_release_targets.select_targets(self.environment(), METADATA)
         self.assertEqual(len(targets), 11)
         self.assertEqual(
             {target["name"] for target in targets},
             set(select_release_targets.PACKAGES.values()),
         )
         self.assertTrue(all(target["tag"].startswith("rsutil-") for target in targets))
-
-    def test_selected_includes_only_checked_crates(self) -> None:
-        targets = select_release_targets.select_targets(
-            self.environment(RELEASE_BYTES="true", RELEASE_CLIP="true"), METADATA
-        )
-        self.assertEqual(
-            [target["name"] for target in targets],
-            ["rsutil-bytes", "rsutil-clip"],
-        )
-        self.assertEqual(
-            [target["tag"] for target in targets],
-            ["rsutil-bytes-v0.1.0", "rsutil-clip-v0.1.0"],
-        )
-
-    def test_selected_requires_at_least_one_checkbox(self) -> None:
-        with self.assertRaisesRegex(ValueError, "at least one"):
-            select_release_targets.select_targets(self.environment(), METADATA)
 
     def test_manual_release_is_main_only(self) -> None:
         with self.assertRaisesRegex(ValueError, "only be started from main"):
