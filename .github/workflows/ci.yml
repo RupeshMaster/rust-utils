@@ -90,6 +90,7 @@ jobs:
         run: python3 scripts/ci/check-rust-workspace.py fmt
 
       - name: Check all workspace targets and features
+        if: ${{ !cancelled() }}
         run: python3 scripts/ci/check-rust-workspace.py check
 
   rust-clippy:
