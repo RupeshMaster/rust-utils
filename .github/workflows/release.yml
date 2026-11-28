@@ -39,18 +39,14 @@ jobs:
           RELEASE_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          case "$EVENT_NAME" in
-            workflow_dispatch)
-              if [ "$RELEASE_REF" != "refs/heads/main" ]; then
-                echo "::error::Manual crate publication is allowed only from refs/heads/main (received $GITHUB_REF)."
-                exit 1
-              fi
-              ;;
-            *)
-              echo "::error::Unsupported release event: $EVENT_NAME."
-              exit 1
-              ;;
-          esac
+          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
+            echo "::error::Unsupported release event: $EVENT_NAME."
+            exit 1
+          fi
+          if [ "$RELEASE_REF" != "refs/heads/main" ]; then
+            echo "::error::Manual crate publication is allowed only from refs/heads/main (received $RELEASE_REF)."
+            exit 1
+          fi
 
   registry-preflight:
     name: Registry and package preflight (all crates)
@@ -213,3 +209,4 @@ jobs:
           else
             gh release create "$RELEASE_TAG" --verify-tag --title "$PACKAGE $VERSION" --notes "Published $PACKAGE $VERSION to crates.io from commit $GITHUB_SHA."
           fi
+
