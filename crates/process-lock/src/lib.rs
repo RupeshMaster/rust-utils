@@ -109,7 +109,7 @@ fn is_lock_contention(error: &io::Error) -> bool {
     {
         // LockFileEx reports a conflicting lock as ERROR_LOCK_VIOLATION
         // (33), which Rust currently exposes as ErrorKind::Uncategorized.
-        return matches!(error.raw_os_error(), Some(32) | Some(33));
+        matches!(error.raw_os_error(), Some(32) | Some(33))
     }
 
     #[cfg(not(windows))]
