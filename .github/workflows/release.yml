@@ -95,7 +95,6 @@ jobs:
           cargo clippy --package "$PACKAGE" --all-targets --all-features -- -D warnings
           RUSTDOCFLAGS="-D warnings" cargo doc --package "$PACKAGE" --no-deps --all-features
           cargo package --package "$PACKAGE"
-          cargo publish --dry-run --package "$PACKAGE"
 
       - name: Check crates.io publication state
         id: publication
@@ -103,6 +102,12 @@ jobs:
           PACKAGE: ${{ steps.package.outputs.name }}
           VERSION: ${{ steps.package.outputs.version }}
         run: python3 scripts/release/check-publication.py "$PACKAGE" "$VERSION"
+
+      - name: Verify the selected crate can be published
+        if: steps.publication.outputs.needs_publish == 'true'
+        env:
+          PACKAGE: ${{ steps.package.outputs.name }}
+        run: cargo publish --dry-run --package "$PACKAGE"
 
       - name: Authenticate with crates.io Trusted Publishing
         id: crates_io_auth
