@@ -1,14 +1,17 @@
 [package]
-name = "system-info"
+name = "v06-system"
 version = "0.1.0"
-description = "Portable system, CPU, host, and memory information"
+description = "Portable operating-system, host, CPU, and memory information"
+authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage = "https://github.com/Vider06/rust-utils"
+documentation = "https://docs.rs/v06-system"
 readme = "README.md"
-keywords = ["system", "hardware", "memory", "hostname"]
-categories = ["os", "system-programming"]
+keywords = ["system","hardware","memory","hostname"]
+categories = ["os","system-programming"]
 
 [lints]
 workspace = true

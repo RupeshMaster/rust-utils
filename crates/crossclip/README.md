@@ -1,20 +1,20 @@
-# crossclip
+# v06-clip
 
 Cross-platform text clipboard access behind a small, synchronous API.
 
-## Features
+## Install
 
-- Read and write text through the operating system clipboard.
-- Uses arboard as the native backend.
-- Enables Wayland data-control support on Linux while retaining X11 support.
-- Does not expose image clipboard functionality in the initial API.
+~~~toml
+[dependencies]
+v06-clip = "0.1.0"
+~~~
 
 ## Usage
 
 ~~~rust
-use crossclip::Clipboard;
+use v06_clip::Clipboard;
 
-fn main() -> Result<(), crossclip::Error> {
+fn main() -> Result<(), v06_clip::Error> {
     let mut clipboard = Clipboard::new()?;
     clipboard.set_text("Hello, Rust!")?;
     let text = clipboard.get_text()?;
@@ -25,8 +25,10 @@ fn main() -> Result<(), crossclip::Error> {
 
 ## Platform notes
 
-The crate compiles on Windows, macOS, and Linux. Clipboard operations require a user session and a functioning native clipboard service. Headless servers and service accounts may not have one. Runtime integration tests are intentionally not run in CI because hosted runners do not guarantee an interactive desktop session.
+The crate supports Windows, macOS, and Linux. Clipboard operations require a user session and a functioning native clipboard service. Headless servers and service accounts may not have one.
 
-Linux support includes X11 and the Wayland data-control protocol; Wayland compositors that do not provide the required protocol may reject clipboard access.
+On Linux, X11 is supported directly. When the Wayland data-control protocol is available, arboard prefers it; otherwise it falls back to X11/XWayland. Wayland compositors that do not provide the required protocol may reject clipboard access.
+
+The X11 integration test uses Xvfb plus the independent xclip client to verify both copy and paste across process boundaries. Xvfb is a virtual display server, not a second computer.
 
 MSRV: Rust 1.95. Version: 0.1.0. License: Apache-2.0.

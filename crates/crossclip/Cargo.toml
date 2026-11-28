@@ -1,14 +1,17 @@
 [package]
-name = "crossclip"
+name = "v06-clip"
 version = "0.1.0"
-description = "Cross-platform text clipboard access"
+description = "Cross-platform text clipboard access for desktop applications"
+authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage = "https://github.com/Vider06/rust-utils"
+documentation = "https://docs.rs/v06-clip"
 readme = "README.md"
-keywords = ["clipboard", "desktop", "wayland", "x11"]
-categories = ["os", "gui"]
+keywords = ["clipboard","desktop","wayland","x11"]
+categories = ["os","gui"]
 
 [lints]
 workspace = true

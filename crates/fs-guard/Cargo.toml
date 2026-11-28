@@ -1,14 +1,17 @@
 [package]
-name = "fs-guard"
+name = "v06-fs"
 version = "0.1.0"
-description = "Atomic writes, bounded reads, and safe filesystem path validation"
+description = "Atomic file replacement, bounded reads, and safe relative-path validation"
+authors = ["Vider06"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage = "https://github.com/Vider06/rust-utils"
+documentation = "https://docs.rs/v06-fs"
 readme = "README.md"
-keywords = ["filesystem", "atomic", "paths", "security"]
-categories = ["filesystem", "os"]
+keywords = ["filesystem","atomic","paths","security"]
+categories = ["filesystem","os"]
 
 [lints]
 workspace = true
