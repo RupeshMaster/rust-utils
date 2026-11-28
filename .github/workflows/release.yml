@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 
-# A shared queue prevents two crate publications from running concurrently.
+# Repeated runs for the same tag are serialized.
 # Each tag resolves to and publishes exactly one workspace package.
 concurrency:
   group: crate-release-${{ github.ref }}
