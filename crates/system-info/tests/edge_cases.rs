@@ -1,4 +1,4 @@
-use v06_system::snapshot;
+use rsutil_system::snapshot;
 
 #[test]
 fn snapshot_contains_consistent_minimum_runtime_information() {
