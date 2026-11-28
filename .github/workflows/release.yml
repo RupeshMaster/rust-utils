@@ -5,12 +5,76 @@ on:
     tags:
       - "rsutil-*-v*"
   workflow_dispatch:
+    inputs:
+      release_mode:
+        description: "Release every crate or only the checked crates"
+        type: choice
+        options:
+          - full
+          - selected
+        default: selected
+        required: true
+      release_artifact:
+        description: "rsutil-artifact"
+        type: boolean
+        default: false
+        required: false
+      release_bytes:
+        description: "rsutil-bytes"
+        type: boolean
+        default: false
+        required: false
+      release_runner:
+        description: "rsutil-runner"
+        type: boolean
+        default: false
+        required: false
+      release_config:
+        description: "rsutil-config"
+        type: boolean
+        default: false
+        required: false
+      release_clip:
+        description: "rsutil-clip"
+        type: boolean
+        default: false
+        required: false
+      release_fs:
+        description: "rsutil-fs"
+        type: boolean
+        default: false
+        required: false
+      release_lock:
+        description: "rsutil-lock"
+        type: boolean
+        default: false
+        required: false
+      release_redact:
+        description: "rsutil-redact"
+        type: boolean
+        default: false
+        required: false
+      release_retry:
+        description: "rsutil-retry"
+        type: boolean
+        default: false
+        required: false
+      release_shutdown:
+        description: "rsutil-shutdown"
+        type: boolean
+        default: false
+        required: false
+      release_system:
+        description: "rsutil-system"
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
 
-# Manual runs on main perform a full registry and package preflight only.
-# Tag pushes publish exactly one independently versioned crate.
+# Manual runs on main select a fixed set of independently versioned crates.
+# Tag pushes remain a one-crate release path.
 concurrency:
   group: crate-release-${{ github.ref }}
   cancel-in-progress: false
