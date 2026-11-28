@@ -1,4 +1,4 @@
-use v06_artifact::{parse_sha256_hex, sha256_hex, verify_sha256_hex, version_satisfies};
+use rsutil_artifact::{parse_sha256_hex, sha256_hex, verify_sha256_hex, version_satisfies};
 
 #[test]
 fn accepts_uppercase_hex_and_rejects_malformed_digests() {
