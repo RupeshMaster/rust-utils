@@ -124,10 +124,7 @@ pub fn validate_existing_file(name: &str, path: impl AsRef<Path>) -> Result<(), 
 }
 
 /// Require an existing directory.
-pub fn validate_existing_directory(
-    name: &str,
-    path: impl AsRef<Path>,
-) -> Result<(), ConfigError> {
+pub fn validate_existing_directory(name: &str, path: impl AsRef<Path>) -> Result<(), ConfigError> {
     let metadata = std::fs::metadata(path)
         .map_err(|_| ConfigError::new(name, ConfigErrorKind::InvalidValue))?;
 
@@ -140,7 +137,7 @@ pub fn validate_existing_directory(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_bool, parse_port, validate_non_empty, ConfigErrorKind};
+    use super::{ConfigErrorKind, parse_bool, parse_port, validate_non_empty};
 
     #[test]
     fn parses_boolean_spellings() {

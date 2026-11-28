@@ -98,8 +98,7 @@ impl Shutdown {
             }
 
             let result = self.inner.wake.wait_timeout(guard, remaining);
-            let (next_guard, wait_result) =
-                result.unwrap_or_else(|error| error.into_inner());
+            let (next_guard, wait_result) = result.unwrap_or_else(|error| error.into_inner());
             guard = next_guard;
 
             if wait_result.timed_out() && !self.is_requested() {

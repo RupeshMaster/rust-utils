@@ -66,17 +66,14 @@ impl CommandSpec {
 
     /// Set an environment variable for the child process.
     pub fn env(mut self, key: impl AsRef<OsStr>, value: impl AsRef<OsStr>) -> Self {
-        self.environment.push((
-            key.as_ref().to_os_string(),
-            value.as_ref().to_os_string(),
-        ));
+        self.environment
+            .push((key.as_ref().to_os_string(), value.as_ref().to_os_string()));
         self
     }
 
     /// Remove an inherited environment variable from the child process.
     pub fn env_remove(mut self, key: impl AsRef<OsStr>) -> Self {
-        self.removed_environment
-            .push(key.as_ref().to_os_string());
+        self.removed_environment.push(key.as_ref().to_os_string());
         self
     }
 

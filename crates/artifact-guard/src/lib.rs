@@ -37,18 +37,17 @@ impl std::fmt::Display for Error {
         match self {
             Self::Io(error) => write!(formatter, "artifact read failed: {error}"),
             Self::TooLarge { maximum } => {
-                write!(formatter, "artifact exceeds maximum size of {maximum} bytes")
+                write!(
+                    formatter,
+                    "artifact exceeds maximum size of {maximum} bytes"
+                )
             }
             Self::HashMismatch => formatter.write_str("SHA-256 digest mismatch"),
             Self::InvalidPublicKey => formatter.write_str("invalid Ed25519 public key"),
-            Self::SignatureRejected => {
-                formatter.write_str("Ed25519 signature verification failed")
-            }
+            Self::SignatureRejected => formatter.write_str("Ed25519 signature verification failed"),
             Self::InvalidHex => formatter.write_str("invalid hexadecimal encoding"),
             Self::InvalidVersion => formatter.write_str("invalid semantic version"),
-            Self::InvalidRequirement => {
-                formatter.write_str("invalid semantic version requirement")
-            }
+            Self::InvalidRequirement => formatter.write_str("invalid semantic version requirement"),
         }
     }
 }
@@ -174,8 +173,8 @@ fn hex_nibble(value: u8) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::{
-        parse_public_key_hex, parse_signature_hex, sha256_bytes, sha256_reader, version_satisfies,
-        verify_ed25519, verify_sha256, Error,
+        Error, parse_public_key_hex, parse_signature_hex, sha256_bytes, sha256_reader,
+        verify_ed25519, verify_sha256, version_satisfies,
     };
     use std::io::Cursor;
 

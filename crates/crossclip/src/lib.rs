@@ -95,7 +95,7 @@ pub const fn current_platform() -> ClipboardPlatform {
 
 #[cfg(test)]
 mod tests {
-    use super::{current_platform, ClipboardPlatform};
+    use super::{ClipboardPlatform, current_platform};
 
     #[test]
     fn platform_detection_returns_a_known_variant() {

@@ -150,10 +150,7 @@ where
 }
 
 /// Retry every error until success or the configured maximum attempt count.
-pub fn retry<T, E, F>(
-    policy: RetryPolicy,
-    operation: F,
-) -> Result<T, RetryError<E>>
+pub fn retry<T, E, F>(policy: RetryPolicy, operation: F) -> Result<T, RetryError<E>>
 where
     F: FnMut() -> Result<T, E>,
 {
@@ -189,7 +186,7 @@ impl Deadline {
 
 #[cfg(test)]
 mod tests {
-    use super::{retry_if, Deadline, RetryPolicy};
+    use super::{Deadline, RetryPolicy, retry_if};
     use std::cell::Cell;
     use std::time::Duration;
 
@@ -198,16 +195,20 @@ mod tests {
         let calls = Cell::new(0);
         let policy = RetryPolicy::new(3).backoff(Duration::ZERO, Duration::ZERO, 2);
 
-        let result = retry_if(policy, |_| true, || {
-            let current = calls.get() + 1;
-            calls.set(current);
+        let result = retry_if(
+            policy,
+            |_| true,
+            || {
+                let current = calls.get() + 1;
+                calls.set(current);
 
-            if current < 3 {
-                Err("temporary")
-            } else {
-                Ok(42)
-            }
-        });
+                if current < 3 {
+                    Err("temporary")
+                } else {
+                    Ok(42)
+                }
+            },
+        );
 
         assert_eq!(result, Ok(42));
         assert_eq!(calls.get(), 3);
@@ -216,10 +217,14 @@ mod tests {
     #[test]
     fn does_not_retry_permanent_errors() {
         let calls = Cell::new(0);
-        let result = retry_if(RetryPolicy::new(5), |_| false, || {
-            calls.set(calls.get() + 1);
-            Err::<(), _>("permanent")
-        });
+        let result = retry_if(
+            RetryPolicy::new(5),
+            |_| false,
+            || {
+                calls.set(calls.get() + 1);
+                Err::<(), _>("permanent")
+            },
+        );
 
         assert_eq!(result.expect_err("failure").attempts, 1);
         assert_eq!(calls.get(), 1);

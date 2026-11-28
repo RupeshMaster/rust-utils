@@ -149,7 +149,7 @@ pub fn format_bytes(bytes: u64, base: ByteBase) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{format_bytes, ByteBase, ByteReader, ReadError};
+    use super::{ByteBase, ByteReader, ReadError, format_bytes};
 
     #[test]
     fn reads_little_and_big_endian_values() {

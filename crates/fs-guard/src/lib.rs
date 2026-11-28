@@ -27,7 +27,10 @@ impl std::fmt::Display for Error {
         match self {
             Self::Io(error) => write!(formatter, "filesystem operation failed: {error}"),
             Self::TooLarge { maximum } => {
-                write!(formatter, "input exceeds the configured limit of {maximum} bytes")
+                write!(
+                    formatter,
+                    "input exceeds the configured limit of {maximum} bytes"
+                )
             }
             Self::UnsafePath => formatter.write_str("path is not a safe relative path"),
             Self::InvalidDestination => formatter.write_str("destination must name a file"),
@@ -79,10 +82,7 @@ pub fn atomic_write(destination: impl AsRef<Path>, contents: &[u8]) -> Result<()
 }
 
 /// Read a file only when its contents fit within the configured maximum byte count.
-pub fn read_file_bounded(
-    path: impl AsRef<Path>,
-    maximum_bytes: u64,
-) -> Result<Vec<u8>, Error> {
+pub fn read_file_bounded(path: impl AsRef<Path>, maximum_bytes: u64) -> Result<Vec<u8>, Error> {
     let file = File::open(path)?;
     let mut limited = file.take(maximum_bytes.saturating_add(1));
     let mut bytes = Vec::new();
@@ -154,7 +154,7 @@ mod tests {
     use std::fs;
 
     use super::{
-        atomic_write, read_file_bounded, validate_archive_entry, validate_relative_path, Error,
+        Error, atomic_write, read_file_bounded, validate_archive_entry, validate_relative_path,
     };
 
     #[test]
