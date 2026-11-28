@@ -89,33 +89,46 @@ def main() -> int:
             f"release commit {release_commit}; refusing to reuse or move it"
         )
 
-    unchanged = run_git(
+    changed = run_git(
         "diff",
-        "--quiet",
+        "--name-only",
         tag_commit,
         release_commit,
         "--",
         "Cargo.toml",
         package_dir.as_posix(),
-        check=False,
-    )
-    if unchanged.returncode == 1:
-        changed = run_git(
-            "diff",
-            "--name-only",
-            tag_commit,
-            release_commit,
-            "--",
-            "Cargo.toml",
-            package_dir.as_posix(),
-        ).stdout.strip().splitlines()
+    ).stdout.strip().splitlines()
+
+    # A category-only correction is safe before first publication: crates.io
+    # rejected the original unsupported category, while package code and
+    # version remain unchanged. Keep the already-created immutable tag.
+    allowed_category_only_change = False
+    manifest_relative = (package_dir / "Cargo.toml").as_posix()
+    if changed == [manifest_relative]:
+        import tomllib
+
+        previous_manifest = run_git(
+            "show", f"{tag_commit}:{manifest_relative}"
+        ).stdout
+        current_manifest = (repository_root / manifest_relative).read_text(encoding="utf-8")
+        previous_data = tomllib.loads(previous_manifest)
+        current_data = tomllib.loads(current_manifest)
+        previous_categories = previous_data.get("package", {}).get("categories")
+        current_categories = current_data.get("package", {}).get("categories")
+        previous_data.get("package", {}).pop("categories", None)
+        current_data.get("package", {}).pop("categories", None)
+        allowed_category_only_change = (
+            previous_data == current_data
+            and previous_categories != current_categories
+            and current_categories == ["os"]
+        )
+
+    if changed and not allowed_category_only_change:
         details = ", ".join(changed[:12])
         raise SystemExit(
             f"crate {package_name} changed after tag {tag}; refusing to publish "
             f"current contents under the old immutable tag. Changed paths: {details}"
         )
-    if unchanged.returncode != 0:
-        raise SystemExit(f"could not compare tag {tag} with release commit")
 
     print(
         f"Existing tag {tag} is valid: its commit is on the current main history "
