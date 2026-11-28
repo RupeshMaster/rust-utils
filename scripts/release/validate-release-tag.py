@@ -3,8 +3,9 @@
 
 An existing tag may point to an older ancestor of main (for example, when a
 release workflow or documentation change was merged after tagging). It is
-reusable only when the crate's publishable source and workspace manifest have
-not changed since that tag.
+reusable only when the crate's publishable source is unchanged. The sole
+manifest exception is a category-only correction from an unsupported crates.io
+slug to the supported "os" category before first publication.
 """
 
 from __future__ import annotations
