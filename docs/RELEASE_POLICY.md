@@ -23,7 +23,7 @@ Before publishing:
 3. Review dependencies, licenses, and security advisories.
 4. Update the crate changelog and version.
 5. Inspect the package with cargo package --list.
-6. Run cargo publish --dry-run -p <crate>.
+6. Run cargo publish --dry-run -p crate-name.
 7. Verify README links and docs.rs metadata.
 8. Obtain explicit maintainer approval for publication.
 

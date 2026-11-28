@@ -3,10 +3,16 @@ name: CodeQL
 on:
   push:
     branches: [main]
+    paths:
+      - "crates/**/*.rs"
+      - "crates/**/Cargo.toml"
+      - ".github/workflows/codeql.yml"
   pull_request:
     branches: [main]
-  schedule:
-    - cron: "23 4 * * 1"
+    paths:
+      - "crates/**/*.rs"
+      - "crates/**/Cargo.toml"
+      - ".github/workflows/codeql.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +26,6 @@ concurrency:
 
 jobs:
   analyze:
-    if: ${{ hashFiles('crates/**/Cargo.toml') != '' }}
     name: Analyze Rust
     runs-on: ubuntu-latest
     timeout-minutes: 30
