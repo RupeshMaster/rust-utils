@@ -66,7 +66,7 @@ impl Redactor {
         self
     }
 
-    /// Replace registered secrets with the literal marker \\[REDACTED\\].
+    /// Replace registered secrets with the literal marker \[REDACTED\].
     ///
     /// Longer secrets are replaced first.
     pub fn redact(&self, input: &str) -> String {
