@@ -30,7 +30,7 @@ cargo doc --workspace --no-deps --all-features
 python scripts/ci/check-rust-workspace.py
 ~~~
 
-The CI helper validates the exact package inventory, tests each crate independently, and runs `cargo package` for every package. The Rust quality matrix executes on Linux, Windows, and macOS.
+The CI helper validates the exact package inventory, tests each crate independently, and runs `cargo package` for every package. CI also compiles and regression-tests the Python release helpers, checks the declared Rust 1.95 MSRV, and audits dependency advisories, licenses, bans, and sources with cargo-deny. The Rust quality matrix executes on Linux, Windows, and macOS.
 
 ## Native clipboard integration
 

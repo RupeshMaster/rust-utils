@@ -4,12 +4,35 @@
 from __future__ import annotations
 
 import json
-import subprocess
+import os
+import shutil
+import subprocess  # nosec B404 - fixed Cargo publish invocation, no shell
 import sys
 import urllib.error
 import urllib.request
 
 EXPECTED_REPOSITORY = "https://github.com/Vider06/rust-utils"
+PACKAGE_NAMES = {
+    "v06-artifact",
+    "v06-bytes",
+    "v06-runner",
+    "v06-config",
+    "v06-clip",
+    "v06-fs",
+    "v06-lock",
+    "v06-redact",
+    "v06-retry",
+    "v06-shutdown",
+    "v06-system",
+}
+
+
+def resolve_cargo() -> str:
+    """Resolve Cargo through the runner's trusted PATH."""
+    executable = shutil.which("cargo")
+    if executable is None:
+        raise RuntimeError("cargo executable was not found on PATH")
+    return os.path.abspath(executable)
 
 
 def get_registry_payload(package: str) -> dict | None:
@@ -35,6 +58,9 @@ def main() -> int:
         raise SystemExit("usage: publish-package.py <package> <version>")
 
     package, version = sys.argv[1:]
+    if package not in PACKAGE_NAMES:
+        raise RuntimeError(f"refusing to publish unknown workspace package: {package}")
+
     payload = get_registry_payload(package)
     if payload is not None:
         crate = payload.get("crate") or {}
@@ -49,7 +75,11 @@ def main() -> int:
             return 0
 
     print(f"Publishing {package} {version}...")
-    subprocess.run(["cargo", "publish", "--package", package], check=True)
+    subprocess.run(  # noqa: S603  # nosec B603
+        [resolve_cargo(), "publish", "--package", package],
+        check=True,
+        shell=False,
+    )
     return 0
 
 

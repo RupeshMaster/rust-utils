@@ -54,7 +54,7 @@ def main() -> int:
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
-            handle.write(f"needs_publish={'true' if needs_publish else 'false'}\\n")
+            handle.write(f"needs_publish={'true' if needs_publish else 'false'}\n")
 
     if version_exists:
         print(f"{package} {version} already exists on crates.io; publication will be skipped.")
