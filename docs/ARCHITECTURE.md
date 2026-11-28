@@ -29,7 +29,7 @@ rust-utils/
 └── README.md
 ~~~
 
-Each package owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently. Package IDs use the short v06 namespace; source directories remain descriptive.
+Each package owns its public API and semantic-versioning history, declares its own dependencies and feature flags, can be used without sibling crates, documents its MSRV and supported targets, and has tests that can run independently. Package IDs use the short rsutil namespace; source directories remain descriptive.
 
 ## Package boundaries
 
