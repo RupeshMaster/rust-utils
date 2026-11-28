@@ -306,7 +306,7 @@ jobs:
                   failed.append((name, result))
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("\\n".join(lines) + "\\n")
+              summary.write("\n".join(lines) + "\n")
 
           if failed:
               for name, result in failed:
