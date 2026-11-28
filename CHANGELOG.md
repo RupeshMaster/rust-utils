@@ -18,6 +18,7 @@ The project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ea
 
 - Consolidated registry preflight and tag-driven crate publication into one sequential, one-crate-per-tag release workflow.
 - Added a CI aggregate job summary that reports every quality gate.
+- Explicitly allowed the Boost Software License 1.0 used by the Windows clipboard dependency.
 - Assigned short, consistent v06 package names and completed crates.io metadata.
 - Extended v06-bytes with signed integer and floating-point reads, peek, and skip.
 - Extended v06-artifact with hexadecimal digests and bounded streaming verification.
