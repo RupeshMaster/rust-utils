@@ -156,22 +156,6 @@ jobs:
           cargo clippy --package "$PACKAGE" --all-targets --all-features -- -D warnings
           RUSTDOCFLAGS="-D warnings" cargo doc --package "$PACKAGE" --no-deps --all-features
           cargo package --package "$PACKAGE"
-      - name: Create or validate immutable version tag
-        env:
-          GH_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          git fetch --tags origin
-          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
-            existing="$(git rev-list -n 1 "$RELEASE_TAG")"
-            if [ "$existing" != "$GH_SHA" ]; then
-              echo "::error::Tag $RELEASE_TAG already points to $existing, expected $GH_SHA; refusing to move it."
-              exit 1
-            fi
-          else
-            git tag "$RELEASE_TAG" "$GH_SHA"
-            git push origin "refs/tags/$RELEASE_TAG"
-          fi
       - name: Validate existing release tag before registry publication
         env:
           GH_SHA: ${{ github.sha }}
@@ -194,7 +178,33 @@ jobs:
       - name: Authenticate with crates.io Trusted Publishing
         id: crates_io_auth
         if: steps.publication.outputs.needs_publish == 'true' && env.CRATES_IO_API_TOKEN == ''
+        continue-on-error: true
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Validate crates.io authentication
+        if: steps.publication.outputs.needs_publish == 'true' && env.CRATES_IO_API_TOKEN == ''
+        env:
+          AUTH_OUTCOME: ${{ steps.crates_io_auth.outcome }}
+        run: |
+          if [ "$AUTH_OUTCOME" != "success" ]; then
+            echo "::error::crates.io authentication failed. For first-time crate publication, add the CRATES_IO_API_TOKEN secret to the GitHub Actions 'release' environment with the publish-new permission. After each crate has been published once, configure its Trusted Publisher (Vider06/rust-utils, workflow release.yml, environment release) and remove the temporary API token."
+            exit 1
+          fi
+      - name: Create or validate immutable version tag
+        env:
+          GH_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --tags origin
+          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            existing="$(git rev-list -n 1 "$RELEASE_TAG")"
+            if [ "$existing" != "$GH_SHA" ]; then
+              echo "::error::Tag $RELEASE_TAG already points to $existing, expected $GH_SHA; refusing to move it."
+              exit 1
+            fi
+          else
+            git tag "$RELEASE_TAG" "$GH_SHA"
+            git push origin "refs/tags/$RELEASE_TAG"
+          fi
       - name: Publish selected crate
         if: steps.publication.outputs.needs_publish == 'true'
         env:
