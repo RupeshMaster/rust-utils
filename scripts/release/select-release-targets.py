@@ -25,7 +25,7 @@ PACKAGES = {
 }
 TAG_PATTERN = re.compile(
     r"(?P<package>v06-[a-z]+)-v"
-    r"(?P<version>(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*))"
+    r"(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
 )
 
 
@@ -100,7 +100,7 @@ def main() -> int:
     if not output:
         raise RuntimeError("GITHUB_OUTPUT is required")
     with open(output, "a", encoding="utf-8") as handle:
-        handle.write("matrix=" + json.dumps({"include": targets}, separators=(",", ":")) + "\\n")
+        handle.write("matrix=" + json.dumps({"include": targets}, separators=(",", ":")) + "\n")
     for target in targets:
         print(f"Selected release target: {target['name']} {target['version']} ({target['tag']})")
     return 0
