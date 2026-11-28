@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Validate and test every published Cargo package independently."""
+"""Run independently selectable quality gates for every workspace package."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
-import subprocess  # nosec B404 - this CI helper invokes fixed Cargo subcommands without a shell
+import subprocess  # nosec B404 - fixed Cargo subcommands, no shell
 import sys
 
 EXPECTED_PACKAGES = {
@@ -23,7 +24,15 @@ EXPECTED_PACKAGES = {
     "v06-system",
 }
 
-ALLOWED_CARGO_COMMANDS = {"metadata", "fmt", "test", "package", "clippy", "doc"}
+ALLOWED_CARGO_COMMANDS = {
+    "metadata",
+    "fmt",
+    "check",
+    "test",
+    "package",
+    "clippy",
+    "doc",
+}
 
 
 def resolve_cargo() -> str:
@@ -31,8 +40,6 @@ def resolve_cargo() -> str:
     executable = shutil.which("cargo")
     if executable is None:
         raise RuntimeError("cargo executable was not found on PATH")
-    # abspath makes the executable path explicit but intentionally does not resolve
-    # symlinks: rustup dispatches its proxy by the name 'cargo'.
     return os.path.abspath(executable)
 
 
@@ -42,14 +49,13 @@ def run_cargo(
     *,
     capture_output: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    """Run a fixed Cargo command; package names are checked against the workspace allow-list."""
+    """Run a fixed Cargo command; package names come only from the workspace allow-list."""
     if not arguments or arguments[0] not in ALLOWED_CARGO_COMMANDS:
         raise RuntimeError("refusing an unsupported Cargo subcommand")
 
     command = [cargo_executable, *arguments]
     print("+", " ".join(["cargo", *arguments]), flush=True)
-    # This subprocess call is intentional: arguments are built in this script,
-    # package IDs come only from EXPECTED_PACKAGES, and shell parsing is disabled.
+    # Arguments are constructed here, package IDs are allow-listed, and shell parsing is disabled.
     return subprocess.run(  # noqa: S603  # nosec B603
         command,
         check=True,
@@ -99,38 +105,62 @@ def inspect_workspace(cargo_executable: str) -> list[str]:
     return packages
 
 
-def main() -> int:
-    cargo_executable = resolve_cargo()
-    packages = inspect_workspace(cargo_executable)
-    run_cargo(cargo_executable, ["fmt", "--all", "--", "--check"])
-
-    for package in packages:
-        # inspect_workspace() requires exact equality with EXPECTED_PACKAGES.
-        if package not in EXPECTED_PACKAGES:
-            raise RuntimeError(f"refusing unrecognized Cargo package: {package}")
-        print(f"\n=== Tests: {package} ===", flush=True)
+def run_gate(gate: str, cargo: str, packages: list[str]) -> None:
+    if gate == "fmt":
+        run_cargo(cargo, ["fmt", "--all", "--", "--check"])
+    elif gate == "check":
         run_cargo(
-            cargo_executable,
-            ["test", "--package", package, "--all-targets", "--all-features"],
+            cargo,
+            ["check", "--workspace", "--all-targets", "--all-features"],
         )
+    elif gate == "clippy":
+        run_cargo(
+            cargo,
+            [
+                "clippy",
+                "--workspace",
+                "--all-targets",
+                "--all-features",
+                "--",
+                "-D",
+                "warnings",
+            ],
+        )
+    elif gate == "test":
+        run_cargo(
+            cargo,
+            ["test", "--workspace", "--all-targets", "--all-features"],
+        )
+    elif gate == "package":
+        for package in packages:
+            print(f"\n=== Package verification: {package} ===", flush=True)
+            run_cargo(cargo, ["package", "--package", package])
+    elif gate == "docs":
+        run_cargo(
+            cargo,
+            ["doc", "--workspace", "--no-deps", "--all-features"],
+        )
+    elif gate == "all":
+        for selected in ("fmt", "check", "clippy", "test", "package", "docs"):
+            run_gate(selected, cargo, packages)
+    else:
+        raise RuntimeError(f"unsupported quality gate: {gate}")
 
-    for package in packages:
-        print(f"\n=== Package verification: {package} ===", flush=True)
-        run_cargo(cargo_executable, ["package", "--package", package])
 
-    run_cargo(
-        cargo_executable,
-        [
-            "clippy",
-            "--workspace",
-            "--all-targets",
-            "--all-features",
-            "--",
-            "-D",
-            "warnings",
-        ],
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "gate",
+        choices=("fmt", "check", "clippy", "test", "package", "docs", "all"),
+        nargs="?",
+        default="all",
+        help="quality gate to execute (default: all)",
     )
-    run_cargo(cargo_executable, ["doc", "--workspace", "--no-deps", "--all-features"])
+    args = parser.parse_args()
+
+    cargo = resolve_cargo()
+    packages = inspect_workspace(cargo)
+    run_gate(args.gate, cargo, packages)
     return 0
 
 

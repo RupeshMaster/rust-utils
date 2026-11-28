@@ -7,7 +7,6 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-homepage = "https://github.com/Vider06/rust-utils"
 documentation = "https://docs.rs/v06-lock"
 readme = "README.md"
 keywords = ["locking","concurrency","ipc","file-lock"]
