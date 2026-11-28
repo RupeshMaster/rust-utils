@@ -223,7 +223,7 @@ mod tests {
 
     #[test]
     fn parses_semver_requirements() {
-        assert_eq!(version_satisfies("1.4.2", "^1.4"), Ok(true));
-        assert_eq!(version_satisfies("2.0.0", "^1.4"), Ok(false));
+        assert!(version_satisfies("1.4.2", "^1.4").expect("valid version and requirement"));
+        assert!(!version_satisfies("2.0.0", "^1.4").expect("valid version and requirement"));
     }
 }

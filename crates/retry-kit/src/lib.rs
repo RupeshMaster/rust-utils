@@ -210,7 +210,7 @@ mod tests {
             },
         );
 
-        assert_eq!(result, Ok(42));
+        assert_eq!(result.expect("retry succeeds"), 42);
         assert_eq!(calls.get(), 3);
     }
 
