@@ -9,7 +9,7 @@ repository.workspace = true
 documentation = "https://docs.rs/rsutil-system"
 readme = "README.md"
 keywords = ["system","hardware","memory","hostname"]
-categories = ["os","system-programming"]
+categories = ["os"]
 
 [lints]
 workspace = true
