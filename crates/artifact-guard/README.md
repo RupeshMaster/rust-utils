@@ -34,7 +34,7 @@ fn main() -> Result<(), rsutil_artifact::Error> {
 }
 ~~~
 
-For files choose a deliberate maximum, e.g. sha256_file("dist/app.tar.zst", 512 * 1024 * 1024). The signature verifier checks exact supplied bytes; it does not fetch or establish trust in the public key. The caller must obtain that key from a trusted channel.
+For files choose a deliberate maximum, e.g. sha256_file("dist/app.tar.zst", 512 × 1024 × 1024). The signature verifier checks exact supplied bytes; it does not fetch or establish trust in the public key. The caller must obtain that key from a trusted channel.
 
 ## Errors and recovery
 

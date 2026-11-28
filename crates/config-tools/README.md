@@ -11,9 +11,9 @@ rsutil-config = "0.1"
 
 ## Public API
 
-required_var(name) reads a required Unicode variable; optional_var(name) returns None if absent. parse_var::<T>(name) parses a required variable through FromStr. parse_bool(name, value) accepts true/false, 1/0, yes/no, on/off (case-insensitive, trimmed). parse_port(name, value) accepts 1..=65535. validate_non_empty(name, value) rejects whitespace-only values. validate_existing_file(name, path) and validate_existing_directory(name, path) check filesystem type.
+required_var(name) reads a required Unicode variable; optional_var(name) returns None if absent. `parse_var::<T>(name)` parses a required variable through FromStr. parse_bool(name, value) accepts true/false, 1/0, yes/no, on/off (case-insensitive, trimmed). parse_port(name, value) accepts 1..=65535. validate_non_empty(name, value) rejects whitespace-only values. validate_existing_file(name, path) and validate_existing_directory(name, path) check filesystem type.
 
-ConfigError has public name and kind fields. ConfigErrorKind variants: Missing, NotUnicode, InvalidValue.
+`ConfigError` has public name and kind fields. `ConfigErrorKind` variants: Missing, NotUnicode, InvalidValue.
 
 ## Usage
 

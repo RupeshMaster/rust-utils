@@ -9,4 +9,4 @@ Workspace-wide guides:
 | [Development](DEVELOPMENT.md) | Local setup and CI validation |
 | [Release policy](RELEASE_POLICY.md) | Manual full/selected release and tag publication |
 
-Every crate has its own README under crates/<directory>/README.md. Start there for installation, exact API, examples, errors, troubleshooting, and limitations.
+Every crate has its own README under `crates/<directory>/README.md`. Start there for installation, exact API, examples, errors, troubleshooting, and limitations.

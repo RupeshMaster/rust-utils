@@ -36,4 +36,4 @@ On macOS/Windows, set RUST_UTILS_CLIPBOARD_INTEGRATION=1 in an interactive deskt
 
 ## Releases
 
-Read [Release policy](RELEASE_POLICY.md). Manual publication starts from main: choose full for all packages, or selected and check at least one package. A pushed rsutil-<crate>-v<version> tag publishes one package. Green CI does not publish automatically.
+Read [Release policy](RELEASE_POLICY.md). Manual publication starts from main: choose full for all packages, or selected and check at least one package. A pushed `rsutil-<crate>-v<version>` tag publishes one package. Green CI does not publish automatically.

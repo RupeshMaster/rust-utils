@@ -2,14 +2,14 @@
 
 ## Independent packages
 
-The workspace contains eleven independently versioned Cargo packages. The workspace is not published as a unit. Each package is released under rsutil-<crate>-v<version>. Published versions are immutable and must never be reused.
+The workspace contains eleven independently versioned Cargo packages. The workspace is not published as a unit. Each package is released under `rsutil-<crate>-v<version>`. Published versions are immutable and must never be reused.
 
 ## Release entry points
 
 The release.yml workflow supports:
 
 - Manual dispatch from main: choose full to select all eleven crates, or selected and check one or more package inputs. Runs from other refs and empty selections are rejected.
-- Tag push: a valid rsutil-<crate>-v<major>.<minor>.<patch> tag publishes exactly one package. The tag must point to a commit reachable from main.
+- Tag push: a valid `rsutil-<crate>-v<major>.<minor>.<patch>` tag publishes exactly one package. The tag must point to a commit reachable from main.
 
 Manual runs first execute registry/package preflight and the complete workspace quality gate. The target selector then creates a matrix with the exact package, Cargo version, and tag. One matrix job is created per selected crate. fail-fast is false and max-parallel is one, so one failure does not cancel later packages and registry writes remain serialized.
 

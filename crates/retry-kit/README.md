@@ -13,7 +13,7 @@ rsutil-retry = "0.1"
 
 RetryPolicy::default(): 3 attempts including first call, 100 ms initial delay, 2 s maximum delay, multiplier 2, no jitter. Configure with new(max_attempts), max_attempts, backoff(initial, maximum, multiplier), jitter(fraction). Attempts/multiplier are at least one; maximum delay is at least initial; jitter is clamped to [0,1]. delay_for_retry(n) calculates a delay; maximum_attempts() returns the configured count.
 
-retry(policy, operation) retries all errors. retry_if(policy, predicate, operation) retries only errors accepted by predicate. RetryError<E> contains attempts and source. Deadline::after(timeout), is_elapsed(), remaining() provide monotonic time checks.
+retry(policy, operation) retries all errors. retry_if(policy, predicate, operation) retries only errors accepted by predicate. `RetryError<E>` contains attempts and source. Deadline::after(timeout), is_elapsed(), remaining() provide monotonic time checks.
 
 ## Usage
 

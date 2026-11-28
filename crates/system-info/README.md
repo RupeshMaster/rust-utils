@@ -11,7 +11,7 @@ rsutil-system = "0.1"
 
 ## Public API
 
-snapshot() -> SystemSnapshot returns public fields: os_name, os_version, kernel_version, host_name (all Option<String>); architecture (String); logical_cpu_count (usize, fallback 1); physical_core_count (Option<usize>); total_memory_bytes and available_memory_bytes (Option<u64>).
+`snapshot() -> SystemSnapshot` returns public fields: os_name, os_version, kernel_version, host_name (all `Option<String>`); architecture (String); logical_cpu_count (usize, fallback 1); physical_core_count (`Option<usize>`); total_memory_bytes and available_memory_bytes (`Option<u64>`).
 
 Unavailable or unsupported metadata is None. Memory data is collected best-effort; this is a snapshot, not a continuously refreshed monitor.
 
