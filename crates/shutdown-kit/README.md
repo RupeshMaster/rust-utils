@@ -1,4 +1,4 @@
-# v06-shutdown
+# rsutil-shutdown
 
 A small, cloneable shutdown signal for coordinating graceful application termination across threads.
 
@@ -6,13 +6,13 @@ A small, cloneable shutdown signal for coordinating graceful application termina
 
 ~~~toml
 [dependencies]
-v06-shutdown = "0.1.0"
+rsutil-shutdown = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-use v06_shutdown::Shutdown;
+use rsutil_shutdown::Shutdown;
 use std::thread;
 
 let shutdown = Shutdown::new();
