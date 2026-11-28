@@ -1,4 +1,4 @@
-# v06-artifact
+# rsutil-artifact
 
 Verify artifact integrity and authenticity without loading large files into memory. Includes SHA-256 hashing, bounded streaming verification, Ed25519 signature verification, and SemVer requirement checks.
 
@@ -6,19 +6,19 @@ Verify artifact integrity and authenticity without loading large files into memo
 
 ~~~toml
 [dependencies]
-v06-artifact = "0.1.0"
+rsutil-artifact = "0.1.0"
 ~~~
 
 ## Usage
 
 ~~~rust
-use v06_artifact::{sha256_hex, verify_sha256_hex, version_satisfies};
+use rsutil_artifact::{sha256_hex, verify_sha256_hex, version_satisfies};
 
 let payload = b"release artifact";
 let checksum = sha256_hex(payload);
 verify_sha256_hex(payload, &checksum)?;
 assert!(version_satisfies("1.4.2", "^1.4")?);
-# Ok::<(), v06_artifact::Error>(())
+# Ok::<(), rsutil_artifact::Error>(())
 ~~~
 
 For large files, use the streaming helpers sha256_reader, sha256_file, verify_sha256_reader, or verify_sha256_file and supply a maximum byte count.
