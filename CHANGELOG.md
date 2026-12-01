@@ -19,3 +19,4 @@ Notable workspace and crate changes are documented here. Each crate is independe
 ### Fixed
 
 - rsutil-runner: output capture now retries a pipe read interrupted by a signal instead of failing the run with `OutputRead`.
+- rsutil-runner: `Runner::run` no longer waits for processes started by the child. One that inherited the output pipes could delay `TimedOut` long after the timeout, or block the run indefinitely after the child had exited. A timed-out run now returns at once, and a child that exited returns its status and the output captured so far, flagged as truncated, once the timeout expires.

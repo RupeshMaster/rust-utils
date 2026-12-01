@@ -5,8 +5,13 @@ use std::fmt;
 use std::io::{self, Read};
 use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
-use std::thread::{self, JoinHandle};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread;
 use std::time::{Duration, Instant};
+
+/// Minimum time allowed for the output pipes to close once the child has exited.
+const OUTPUT_DRAIN_GRACE: Duration = Duration::from_millis(250);
 
 /// A process execution request.
 #[derive(Debug, Clone)]
@@ -84,6 +89,10 @@ impl CommandSpec {
     }
 
     /// Set the wall-clock timeout. Zero requests an immediate timeout.
+    ///
+    /// A child that is still running when the timeout expires is terminated.
+    /// The timeout also limits how long the runner waits for the output pipes
+    /// to close after the child has exited.
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
         self
@@ -114,9 +123,13 @@ pub struct CommandOutput {
     pub stdout: Vec<u8>,
     /// Retained stderr bytes.
     pub stderr: Vec<u8>,
-    /// True when stdout exceeded the configured retention limit.
+    /// True when the retained stdout is incomplete: it exceeded the configured
+    /// retention limit, or the pipe was still open when the runner stopped
+    /// waiting for it.
     pub stdout_truncated: bool,
-    /// True when stderr exceeded the configured retention limit.
+    /// True when the retained stderr is incomplete: it exceeded the configured
+    /// retention limit, or the pipe was still open when the runner stopped
+    /// waiting for it.
     pub stderr_truncated: bool,
 }
 
@@ -205,21 +218,27 @@ impl Runner {
     }
 
     /// Spawn and supervise a process according to the request.
+    ///
+    /// Processes started by the child are not supervised. One of them can
+    /// inherit the output pipes and keep them open after the child has
+    /// exited. The runner waits for the pipes to close until the timeout
+    /// expires, and for at least 250 ms after the exit. It then returns the
+    /// exit status with the output captured so far and marks each stream
+    /// that was still open as truncated.
     pub fn run(&self, spec: CommandSpec) -> Result<CommandOutput, RunError> {
         let mut child = spawn_process(&spec)?;
+        let started = Instant::now();
         let (stdout_reader, stderr_reader) =
             start_output_readers(&mut child, spec.maximum_output_bytes)?;
 
-        let status = match wait_for_exit(&mut child, spec.timeout, spec.poll_interval) {
-            Ok(status) => status,
-            Err(error) => {
-                let _ = stdout_reader.join();
-                let _ = stderr_reader.join();
-                return Err(error);
-            }
+        let status = wait_for_exit(&mut child, started, spec.timeout, spec.poll_interval)?;
+        let deadline = OutputDeadline {
+            started,
+            timeout: spec.timeout,
+            child_exited: Instant::now(),
         };
 
-        collect_output(status, stdout_reader, stderr_reader)
+        collect_output(status, stdout_reader, stderr_reader, deadline)
     }
 }
 
@@ -245,7 +264,33 @@ fn spawn_process(spec: &CommandSpec) -> Result<Child, RunError> {
     command.spawn().map_err(RunError::Spawn)
 }
 
-type OutputReader = JoinHandle<io::Result<(Vec<u8>, bool)>>;
+/// Output retained so far, shared between a reader thread and the runner.
+#[derive(Default)]
+struct Capture {
+    bytes: Vec<u8>,
+    truncated: bool,
+    /// Set once the runner no longer waits; later output is discarded.
+    abandoned: bool,
+}
+
+struct OutputReader {
+    capture: Arc<Mutex<Capture>>,
+    finished: Receiver<io::Result<()>>,
+}
+
+impl Drop for OutputReader {
+    /// Stop retaining output once nobody is waiting for it. The thread keeps
+    /// draining the pipe so that its writer is not blocked or signalled.
+    fn drop(&mut self) {
+        let mut capture = lock_capture(&self.capture);
+        capture.abandoned = true;
+        capture.bytes = Vec::new();
+    }
+}
+
+fn lock_capture(capture: &Mutex<Capture>) -> MutexGuard<'_, Capture> {
+    capture.lock().unwrap_or_else(|error| error.into_inner())
+}
 
 fn start_output_readers(
     child: &mut Child,
@@ -260,18 +305,36 @@ fn start_output_readers(
         return Err(RunError::PipeUnavailable);
     };
 
-    let stdout_reader = thread::spawn(move || read_capped(stdout, maximum));
-    let stderr_reader = thread::spawn(move || read_capped(stderr, maximum));
-    Ok((stdout_reader, stderr_reader))
+    Ok((
+        spawn_output_reader(stdout, maximum),
+        spawn_output_reader(stderr, maximum),
+    ))
+}
+
+fn spawn_output_reader<R>(pipe: R, maximum: usize) -> OutputReader
+where
+    R: Read + Send + 'static,
+{
+    let capture = Arc::new(Mutex::new(Capture::default()));
+    let (sender, finished) = mpsc::sync_channel(1);
+
+    // The thread is detached rather than joined: a process that inherited the
+    // pipe can keep it open long after the direct child has gone, and the
+    // runner must be able to return without waiting for it.
+    let shared = Arc::clone(&capture);
+    thread::spawn(move || {
+        let _ = sender.send(read_capped(pipe, maximum, &shared));
+    });
+
+    OutputReader { capture, finished }
 }
 
 fn wait_for_exit(
     child: &mut Child,
+    started: Instant,
     timeout: Duration,
     poll_interval: Duration,
 ) -> Result<ExitStatus, RunError> {
-    let started = Instant::now();
-
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Ok(status),
@@ -306,19 +369,52 @@ fn terminate_child(child: &mut Child) {
     let _ = child.wait();
 }
 
+#[derive(Clone, Copy)]
+struct OutputDeadline {
+    started: Instant,
+    timeout: Duration,
+    child_exited: Instant,
+}
+
+impl OutputDeadline {
+    /// Time left to wait for a pipe to close.
+    ///
+    /// A child that exits just inside the timeout still gets a short grace
+    /// period, so output it has already written is not lost to a race with
+    /// the reader threads.
+    fn remaining(&self) -> Duration {
+        let until_timeout = self.timeout.saturating_sub(self.started.elapsed());
+        let until_grace_ends = OUTPUT_DRAIN_GRACE.saturating_sub(self.child_exited.elapsed());
+        until_timeout.max(until_grace_ends)
+    }
+}
+
+/// Wait for a pipe to close and return the retained bytes with the
+/// truncation flag.
+fn receive_output(
+    reader: OutputReader,
+    deadline: OutputDeadline,
+) -> Result<(Vec<u8>, bool), RunError> {
+    let closed = match reader.finished.recv_timeout(deadline.remaining()) {
+        Ok(Ok(())) => true,
+        Ok(Err(error)) => return Err(RunError::OutputRead(error)),
+        Err(RecvTimeoutError::Timeout) => false,
+        Err(RecvTimeoutError::Disconnected) => return Err(RunError::ReaderPanicked),
+    };
+
+    let mut capture = lock_capture(&reader.capture);
+    let truncated = capture.truncated || !closed;
+    Ok((std::mem::take(&mut capture.bytes), truncated))
+}
+
 fn collect_output(
     status: ExitStatus,
     stdout_reader: OutputReader,
     stderr_reader: OutputReader,
+    deadline: OutputDeadline,
 ) -> Result<CommandOutput, RunError> {
-    let (stdout, stdout_truncated) = stdout_reader
-        .join()
-        .map_err(|_| RunError::ReaderPanicked)?
-        .map_err(RunError::OutputRead)?;
-    let (stderr, stderr_truncated) = stderr_reader
-        .join()
-        .map_err(|_| RunError::ReaderPanicked)?
-        .map_err(RunError::OutputRead)?;
+    let (stdout, stdout_truncated) = receive_output(stdout_reader, deadline)?;
+    let (stderr, stderr_truncated) = receive_output(stderr_reader, deadline)?;
 
     Ok(CommandOutput {
         status,
@@ -329,33 +425,36 @@ fn collect_output(
     })
 }
 
-fn read_capped<R: Read>(mut reader: R, maximum: usize) -> io::Result<(Vec<u8>, bool)> {
-    let mut output = Vec::new();
-    let mut truncated = false;
+/// Drain a pipe to its end, retaining at most `maximum` bytes in `capture`.
+fn read_capped<R: Read>(mut reader: R, maximum: usize, capture: &Mutex<Capture>) -> io::Result<()> {
     let mut buffer = [0_u8; 8192];
 
     loop {
         let count = match reader.read(&mut buffer) {
-            Ok(0) => break,
+            Ok(0) => return Ok(()),
             Ok(count) => count,
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
             Err(error) => return Err(error),
         };
 
-        let retained = count.min(maximum.saturating_sub(output.len()));
-        output.extend_from_slice(&buffer[..retained]);
+        let mut capture = lock_capture(capture);
+        if capture.abandoned {
+            continue;
+        }
+
+        let retained = count.min(maximum.saturating_sub(capture.bytes.len()));
+        capture.bytes.extend_from_slice(&buffer[..retained]);
         if retained < count {
-            truncated = true;
+            capture.truncated = true;
         }
     }
-
-    Ok((output, truncated))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CommandSpec, Runner, read_capped};
+    use super::{Capture, CommandSpec, Runner, lock_capture, read_capped};
     use std::io::{self, Read};
+    use std::sync::Mutex;
     use std::time::Duration;
 
     /// Yields its data one byte at a time and reports an interruption before
@@ -388,10 +487,26 @@ mod tests {
             interrupt_next: true,
         };
 
-        let (output, truncated) = read_capped(reader, 3).expect("interruptions are retried");
+        let capture = Mutex::new(Capture::default());
+        read_capped(reader, 3, &capture).expect("interruptions are retried");
 
-        assert_eq!(output, b"123");
-        assert!(truncated);
+        let capture = lock_capture(&capture);
+        assert_eq!(capture.bytes, b"123");
+        assert!(capture.truncated);
+    }
+
+    #[test]
+    fn output_read_after_the_runner_stopped_waiting_is_discarded() {
+        let capture = Mutex::new(Capture {
+            abandoned: true,
+            ..Capture::default()
+        });
+
+        read_capped(&b"late"[..], 16, &capture).expect("pipe is drained");
+
+        let capture = lock_capture(&capture);
+        assert!(capture.bytes.is_empty());
+        assert!(!capture.truncated);
     }
 
     #[test]

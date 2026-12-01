@@ -49,4 +49,6 @@ Pass executable and arguments separately. To use a shell, invoke it explicitly a
 | OutputRead(io) | Pipe read failed. | Check OS resource and process errors. |
 | TimedOut { timeout } | Direct child exceeded timeout and was terminated. | Increase timeout only when justified or optimize operation. |
 
-The cap limits retained bytes, not bytes drained; truncation flags identify incomplete output. Timeout supervises the direct child, not necessarily its entire process tree.
+The cap limits retained bytes, not bytes drained; truncation flags identify incomplete output.
+
+Only the direct child is supervised and killed on timeout. A process it started can inherit the stdout/stderr pipes and keep them open after the child has exited or been killed. After a timeout the run returns TimedOut without waiting for the pipes. After a normal exit the runner waits for the pipes to close until the timeout expires, and for at least 250 ms after the exit; it then returns the exit status with the output captured so far and sets the truncation flag of every stream that was still open. In both cases that process keeps running, and until it closes each pipe the runner keeps one thread draining it and discarding the data.
