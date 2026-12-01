@@ -15,3 +15,7 @@ Notable workspace and crate changes are documented here. Each crate is independe
 - Connected the existing release target selector to the manual workflow so full and selected modes publish their requested packages after preflight.
 - Kept tag-triggered publication as a one-crate path and aligned the release policy, root documentation, crate catalogue, and development guidance.
 - Validated immutable release tags against the exact main commit before creating GitHub Releases.
+
+### Fixed
+
+- rsutil-redact: `Redactor::redact` no longer leaks part of a secret that overlaps another match (`abcd` and `cdef` in `abcdef` left `ef` behind), and short secrets that occur inside `[REDACTED]` no longer corrupt markers already inserted.

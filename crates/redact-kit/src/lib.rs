@@ -30,6 +30,8 @@ impl<T> fmt::Debug for Secret<T> {
     }
 }
 
+const MARKER: &str = "[REDACTED]";
+
 /// Redacts explicitly registered secret strings from text.
 #[derive(Default, Clone)]
 pub struct Redactor {
@@ -68,15 +70,42 @@ impl Redactor {
 
     /// Replace registered secrets with the literal marker \[REDACTED\].
     ///
-    /// Longer secrets are replaced first.
+    /// Every occurrence of every secret is located in the original input.
+    /// Occurrences that overlap are replaced together by a single marker, so
+    /// no part of an overlapping secret is left behind and the marker itself
+    /// is never searched.
     pub fn redact(&self, input: &str) -> String {
-        let mut secrets: Vec<&str> = self.secrets.iter().map(String::as_str).collect();
-        secrets.sort_by_key(|secret| std::cmp::Reverse(secret.len()));
+        let mut spans = Vec::new();
+        for secret in &self.secrets {
+            let mut from = 0;
+            while let Some(offset) = input[from..].find(secret.as_str()) {
+                let start = from + offset;
+                spans.push((start, start + secret.len()));
 
-        let mut output = input.to_owned();
-        for secret in secrets {
-            output = output.replace(secret, "[REDACTED]");
+                // Resume one character later so that overlapping occurrences
+                // of the same secret are found as well.
+                from = start + input[start..].chars().next().map_or(1, char::len_utf8);
+            }
         }
+        spans.sort_unstable();
+
+        let mut output = String::with_capacity(input.len());
+        let mut copied = 0;
+        let mut spans = spans.into_iter().peekable();
+        while let Some((start, mut end)) = spans.next() {
+            while let Some(&(next_start, next_end)) = spans.peek() {
+                if next_start >= end {
+                    break;
+                }
+                end = end.max(next_end);
+                spans.next();
+            }
+
+            output.push_str(&input[copied..start]);
+            output.push_str(MARKER);
+            copied = end;
+        }
+        output.push_str(&input[copied..]);
 
         output
     }
@@ -92,7 +121,7 @@ mod tests {
     use super::{Redactor, Secret};
 
     #[test]
-    fn replaces_registered_secrets_longest_first() {
+    fn a_secret_inside_a_longer_secret_is_redacted_with_it() {
         let redactor = Redactor::new()
             .with_secret("token")
             .with_secret("token-value");
