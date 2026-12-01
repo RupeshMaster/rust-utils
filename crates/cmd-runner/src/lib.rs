@@ -335,10 +335,12 @@ fn read_capped<R: Read>(mut reader: R, maximum: usize) -> io::Result<(Vec<u8>, b
     let mut buffer = [0_u8; 8192];
 
     loop {
-        let count = reader.read(&mut buffer)?;
-        if count == 0 {
-            break;
-        }
+        let count = match reader.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(count) => count,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        };
 
         let retained = count.min(maximum.saturating_sub(output.len()));
         output.extend_from_slice(&buffer[..retained]);
@@ -352,8 +354,45 @@ fn read_capped<R: Read>(mut reader: R, maximum: usize) -> io::Result<(Vec<u8>, b
 
 #[cfg(test)]
 mod tests {
-    use super::{CommandSpec, Runner};
+    use super::{CommandSpec, Runner, read_capped};
+    use std::io::{self, Read};
     use std::time::Duration;
+
+    /// Yields its data one byte at a time and reports an interruption before
+    /// every byte, as a blocking read does when a signal arrives.
+    struct InterruptedReader<'a> {
+        data: &'a [u8],
+        interrupt_next: bool,
+    }
+
+    impl Read for InterruptedReader<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            if std::mem::replace(&mut self.interrupt_next, false) {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            self.interrupt_next = true;
+
+            let Some((first, rest)) = self.data.split_first() else {
+                return Ok(0);
+            };
+            buffer[0] = *first;
+            self.data = rest;
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn output_capture_retries_interrupted_reads() {
+        let reader = InterruptedReader {
+            data: b"12345",
+            interrupt_next: true,
+        };
+
+        let (output, truncated) = read_capped(reader, 3).expect("interruptions are retried");
+
+        assert_eq!(output, b"123");
+        assert!(truncated);
+    }
 
     #[test]
     fn captures_a_successful_child_process() {

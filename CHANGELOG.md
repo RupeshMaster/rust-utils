@@ -15,3 +15,7 @@ Notable workspace and crate changes are documented here. Each crate is independe
 - Connected the existing release target selector to the manual workflow so full and selected modes publish their requested packages after preflight.
 - Kept tag-triggered publication as a one-crate path and aligned the release policy, root documentation, crate catalogue, and development guidance.
 - Validated immutable release tags against the exact main commit before creating GitHub Releases.
+
+### Fixed
+
+- rsutil-runner: output capture now retries a pipe read interrupted by a signal instead of failing the run with `OutputRead`.
