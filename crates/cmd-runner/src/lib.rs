@@ -6,12 +6,39 @@ use std::io::{self, Read};
 use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 /// Minimum time allowed for the output pipes to close once the child has exited.
 const OUTPUT_DRAIN_GRACE: Duration = Duration::from_millis(250);
+
+/// Hard process-wide bound: at most 32 executions can have both readers alive.
+const MAX_ACTIVE_OUTPUT_READERS: usize = 64;
+static ACTIVE_OUTPUT_READERS: OnceLock<Mutex<usize>> = OnceLock::new();
+
+/// A reservation held for the complete lifetime of one output reader thread.
+struct OutputReaderSlot;
+
+impl OutputReaderSlot {
+    fn reserve_pair() -> Result<(Self, Self), RunError> {
+        let active = ACTIVE_OUTPUT_READERS.get_or_init(|| Mutex::new(0));
+        let mut active = active.lock().unwrap_or_else(|error| error.into_inner());
+        if *active > MAX_ACTIVE_OUTPUT_READERS - 2 {
+            return Err(RunError::OutputReadersExhausted { limit: MAX_ACTIVE_OUTPUT_READERS });
+        }
+        *active += 2;
+        Ok((Self, Self))
+    }
+}
+
+impl Drop for OutputReaderSlot {
+    fn drop(&mut self) {
+        let active = ACTIVE_OUTPUT_READERS.get_or_init(|| Mutex::new(0));
+        let mut active = active.lock().unwrap_or_else(|error| error.into_inner());
+        *active = active.saturating_sub(1);
+    }
+}
 
 /// A process execution request.
 #[derive(Debug, Clone)]
@@ -168,6 +195,10 @@ pub enum RunError {
     PipeUnavailable,
     /// An output reader thread panicked.
     ReaderPanicked,
+    /// The process-wide limit for active output reader threads was reached.
+    OutputReadersExhausted { limit: usize },
+    /// An output reader thread could not be started.
+    OutputReaderSpawn(io::Error),
     /// Reading output failed.
     OutputRead(io::Error),
     /// The direct child exceeded the configured timeout.
@@ -187,6 +218,8 @@ impl fmt::Display for RunError {
             }
             Self::PipeUnavailable => formatter.write_str("child output pipe was unavailable"),
             Self::ReaderPanicked => formatter.write_str("child output reader thread panicked"),
+            Self::OutputReadersExhausted { limit } => write!(formatter, "output reader capacity exhausted (maximum {limit} active readers)"),
+            Self::OutputReaderSpawn(error) => write!(formatter, "could not start child output reader: {error}"),
             Self::OutputRead(error) => write!(formatter, "could not read child output: {error}"),
             Self::TimedOut { timeout } => {
                 write!(formatter, "process exceeded timeout of {timeout:?}")
@@ -201,7 +234,8 @@ impl std::error::Error for RunError {
             Self::Spawn(error)
             | Self::Wait(error)
             | Self::Terminate(error)
-            | Self::OutputRead(error) => Some(error),
+            | Self::OutputRead(error)
+            | Self::OutputReaderSpawn(error) => Some(error),
             _ => None,
         }
     }
@@ -225,11 +259,20 @@ impl Runner {
     /// expires, and for at least 250 ms after the exit. It then returns the
     /// exit status with the output captured so far and marks each stream
     /// that was still open as truncated.
+    ///
+    /// Detached output readers are bounded process-wide. If 64 readers remain
+    /// active because descendants retain inherited pipes, a new run returns
+    /// OutputReadersExhausted before spawning a process. Capacity is released
+    /// automatically when a reader reaches EOF.
     pub fn run(&self, spec: CommandSpec) -> Result<CommandOutput, RunError> {
+        // Reserve capacity before spawning so inherited pipes cannot cause
+        // unbounded growth in processes, reader threads, or pipe handles.
+        let (stdout_slot, stderr_slot) = OutputReaderSlot::reserve_pair()?;
         let mut child = spawn_process(&spec)?;
         let started = Instant::now();
-        let (stdout_reader, stderr_reader) =
-            start_output_readers(&mut child, spec.maximum_output_bytes)?;
+        let (stdout_reader, stderr_reader) = start_output_readers(
+            &mut child, spec.maximum_output_bytes, stdout_slot, stderr_slot,
+        )?;
 
         let status = wait_for_exit(&mut child, started, spec.timeout, spec.poll_interval)?;
         let deadline = OutputDeadline {
@@ -295,6 +338,8 @@ fn lock_capture(capture: &Mutex<Capture>) -> MutexGuard<'_, Capture> {
 fn start_output_readers(
     child: &mut Child,
     maximum: usize,
+    stdout_slot: OutputReaderSlot,
+    stderr_slot: OutputReaderSlot,
 ) -> Result<(OutputReader, OutputReader), RunError> {
     let Some(stdout) = child.stdout.take() else {
         terminate_child(child);
@@ -305,13 +350,18 @@ fn start_output_readers(
         return Err(RunError::PipeUnavailable);
     };
 
-    Ok((
-        spawn_output_reader(stdout, maximum),
-        spawn_output_reader(stderr, maximum),
-    ))
+    let stdout_reader = match spawn_output_reader(stdout, maximum, stdout_slot) {
+        Ok(reader) => reader,
+        Err(error) => { terminate_child(child); return Err(error); }
+    };
+    let stderr_reader = match spawn_output_reader(stderr, maximum, stderr_slot) {
+        Ok(reader) => reader,
+        Err(error) => { terminate_child(child); drop(stdout_reader); return Err(error); }
+    };
+    Ok((stdout_reader, stderr_reader))
 }
 
-fn spawn_output_reader<R>(pipe: R, maximum: usize) -> OutputReader
+fn spawn_output_reader<R>(pipe: R, maximum: usize, slot: OutputReaderSlot) -> Result<OutputReader, RunError>
 where
     R: Read + Send + 'static,
 {
@@ -322,11 +372,15 @@ where
     // pipe can keep it open long after the direct child has gone, and the
     // runner must be able to return without waiting for it.
     let shared = Arc::clone(&capture);
-    thread::spawn(move || {
-        let _ = sender.send(read_capped(pipe, maximum, &shared));
-    });
+    thread::Builder::new()
+        .name("rsutil-output-reader".to_owned())
+        .spawn(move || {
+            let _slot = slot;
+            let _ = sender.send(read_capped(pipe, maximum, &shared));
+        })
+        .map_err(RunError::OutputReaderSpawn)?;
 
-    OutputReader { capture, finished }
+    Ok(OutputReader { capture, finished })
 }
 
 fn wait_for_exit(
