@@ -154,8 +154,8 @@ jobs:
       - name: Restore and save Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Test this crate, all targets, and all features
-        run: cargo test --package "${{ matrix.crate }}" --all-targets --all-features
+      - name: Test this crate, all targets, features, and documentation examples
+        run: cargo test --package "${{ matrix.crate }}" --all-targets --all-features --doc
 
   rust-msrv:
     name: Minimum supported Rust version (1.95)

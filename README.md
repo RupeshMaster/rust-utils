@@ -13,9 +13,9 @@ rust-utils is a collection of focused, reusable Rust libraries. Each crate has o
 | Package | Purpose |
 | --- | --- |
 | [rsutil-artifact](crates/artifact-guard/README.md) | SHA-256, Ed25519, and SemVer verification |
-| [rsutil-bytes](crates/byte-tools/README.md) | Bounded binary reads and byte formatting |
+| [rsutil-bytes](crates/byte-tools/README.md) | Bounded binary reads, byte formatting, and parsing |
 | [rsutil-runner](crates/cmd-runner/README.md) | Controlled child-process execution |
-| [rsutil-config](crates/config-tools/README.md) | Environment parsing and validation |
+| [rsutil-config](crates/config-tools/README.md) | Environment parsing, duration parsing, and validation |
 | [rsutil-clip](crates/crossclip/README.md) | Cross-platform text clipboard |
 | [rsutil-fs](crates/fs-guard/README.md) | Atomic writes, bounded reads, path validation |
 | [rsutil-lock](crates/process-lock/README.md) | Cross-process advisory locks |
