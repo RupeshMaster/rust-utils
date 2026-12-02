@@ -10,15 +10,15 @@ permissions:
 jobs:
   rustfmt:
     name: Apply rustfmt
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - name: Check out source
+      - name: Check out pull request source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 0
-          ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
 
       - name: Install Rust toolchain
@@ -27,21 +27,59 @@ jobs:
           toolchain: stable
           components: rustfmt
 
-      - name: Apply rustfmt and push changes
+      - name: Apply rustfmt
+        id: format
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          if git diff --quiet --exit-code; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "rustfmt: already clean"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit formatting to same-repository pull request
+        if: steps.format.outputs.changed == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         shell: bash
         env:
           PUSH_BRANCH: ${{ github.head_ref || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cargo fmt --all
-          if git diff --quiet --exit-code; then
-            echo "rustfmt: already clean"
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --all
+          git add -u -- '*.rs'
           git commit -m "style: apply rustfmt"
           gh auth setup-git
           git push origin "HEAD:$PUSH_BRANCH"
+
+      - name: Create rustfmt patch for fork pull request
+        if: steps.format.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --binary HEAD -- '*.rs' > rustfmt.patch
+          test -s rustfmt.patch
+
+      - name: Upload rustfmt patch
+        if: steps.format.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rustfmt-patch
+          path: rustfmt.patch
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Explain fork pull request result
+        if: steps.format.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        shell: bash
+        run: |
+          {
+            echo "## Rustfmt"
+            echo
+            echo "Formatting changes were generated for this fork pull request."
+            echo "The repository token cannot push to a contributor's fork, so the `rustfmt-patch` artifact contains the changes."
+            echo "Download the artifact and apply it with `git apply rustfmt.patch`."
+          } >> "$GITHUB_STEP_SUMMARY"
