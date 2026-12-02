@@ -45,7 +45,7 @@ Each crate README documents its exact public API, examples, errors, recovery gui
 
 ## Development and policies
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. See [development and CI](docs/DEVELOPMENT.md), [architecture](docs/ARCHITECTURE.md), [crate guidelines](docs/CRATE_GUIDELINES.md), [crate catalogue](crates/README.md), [release policy](docs/RELEASE_POLICY.md), [roadmap](ROADMAP.md), and [changelog](CHANGELOG.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. See [accessibility](ACCESSIBILITY.md), [development and CI](docs/DEVELOPMENT.md), [architecture](docs/ARCHITECTURE.md), [crate guidelines](docs/CRATE_GUIDELINES.md), [crate catalogue](crates/README.md), [release policy](docs/RELEASE_POLICY.md), [roadmap](ROADMAP.md), and [changelog](CHANGELOG.md).
 
 ## Security and license
 
