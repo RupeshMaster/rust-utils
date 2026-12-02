@@ -25,7 +25,9 @@ impl OutputReaderSlot {
         let active = ACTIVE_OUTPUT_READERS.get_or_init(|| Mutex::new(0));
         let mut active = active.lock().unwrap_or_else(|error| error.into_inner());
         if *active > MAX_ACTIVE_OUTPUT_READERS - 2 {
-            return Err(RunError::OutputReadersExhausted { limit: MAX_ACTIVE_OUTPUT_READERS });
+            return Err(RunError::OutputReadersExhausted {
+                limit: MAX_ACTIVE_OUTPUT_READERS,
+            });
         }
         *active += 2;
         Ok((Self, Self))
@@ -218,8 +220,12 @@ impl fmt::Display for RunError {
             }
             Self::PipeUnavailable => formatter.write_str("child output pipe was unavailable"),
             Self::ReaderPanicked => formatter.write_str("child output reader thread panicked"),
-            Self::OutputReadersExhausted { limit } => write!(formatter, "output reader capacity exhausted (maximum {limit} active readers)"),
-            Self::OutputReaderSpawn(error) => write!(formatter, "could not start child output reader: {error}"),
+            Self::OutputReadersExhausted { limit } => {
+                write!(formatter, "output reader capacity exhausted (maximum {limit} active readers)")
+            }
+            Self::OutputReaderSpawn(error) => {
+                write!(formatter, "could not start child output reader: {error}")
+            }
             Self::OutputRead(error) => write!(formatter, "could not read child output: {error}"),
             Self::TimedOut { timeout } => {
                 write!(formatter, "process exceeded timeout of {timeout:?}")
@@ -271,7 +277,10 @@ impl Runner {
         let mut child = spawn_process(&spec)?;
         let started = Instant::now();
         let (stdout_reader, stderr_reader) = start_output_readers(
-            &mut child, spec.maximum_output_bytes, stdout_slot, stderr_slot,
+            &mut child,
+            spec.maximum_output_bytes,
+            stdout_slot,
+            stderr_slot,
         )?;
 
         let status = wait_for_exit(&mut child, started, spec.timeout, spec.poll_interval)?;
@@ -352,16 +361,27 @@ fn start_output_readers(
 
     let stdout_reader = match spawn_output_reader(stdout, maximum, stdout_slot) {
         Ok(reader) => reader,
-        Err(error) => { terminate_child(child); return Err(error); }
+        Err(error) => {
+            terminate_child(child);
+            return Err(error);
+        }
     };
     let stderr_reader = match spawn_output_reader(stderr, maximum, stderr_slot) {
         Ok(reader) => reader,
-        Err(error) => { terminate_child(child); drop(stdout_reader); return Err(error); }
+        Err(error) => {
+            terminate_child(child);
+            drop(stdout_reader);
+            return Err(error);
+        }
     };
     Ok((stdout_reader, stderr_reader))
 }
 
-fn spawn_output_reader<R>(pipe: R, maximum: usize, slot: OutputReaderSlot) -> Result<OutputReader, RunError>
+fn spawn_output_reader<R>(
+    pipe: R,
+    maximum: usize,
+    slot: OutputReaderSlot,
+) -> Result<OutputReader, RunError>
 where
     R: Read + Send + 'static,
 {
