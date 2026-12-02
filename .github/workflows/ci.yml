@@ -157,6 +157,9 @@ jobs:
       - name: Test this crate, all targets, and all features
         run: cargo test --package "${{ matrix.crate }}" --all-targets --all-features
 
+      - name: Test this crate documentation examples
+        run: cargo test --package "${{ matrix.crate }}" --doc --all-features
+
   rust-msrv:
     name: Minimum supported Rust version (1.95)
     needs: [rust-lint]
