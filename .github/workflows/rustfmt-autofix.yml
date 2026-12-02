@@ -80,6 +80,6 @@ jobs:
             echo "## Rustfmt"
             echo
             echo "Formatting changes were generated for this fork pull request."
-            echo 'The repository token cannot push to a contributor\x27s fork, so the `rustfmt-patch` artifact contains the changes.'
+            echo 'The repository token cannot push to contributor forks, so the `rustfmt-patch` artifact contains the changes.'
             echo 'Download the artifact and apply it with `git apply rustfmt.patch`.'
           } >> "$GITHUB_STEP_SUMMARY"
