@@ -156,8 +156,8 @@ pub fn parse_duration(name: &str, value: &str) -> Result<Duration, ConfigError> 
     let mut components = 0_u32;
     let mut total_nanoseconds = 0_u128;
     loop {
-        let component = parse_duration_component(value, &mut position)
-            .map_err(|()| invalid_duration(name))?;
+        let component =
+            parse_duration_component(value, &mut position).map_err(|()| invalid_duration(name))?;
         let Some(component) = component else { break };
         components += 1;
         total_nanoseconds = total_nanoseconds
@@ -167,8 +167,8 @@ pub fn parse_duration(name: &str, value: &str) -> Result<Duration, ConfigError> 
     if components == 0 {
         return Err(invalid_duration(name));
     }
-    let seconds = u64::try_from(total_nanoseconds / 1_000_000_000)
-        .map_err(|_| invalid_duration(name))?;
+    let seconds =
+        u64::try_from(total_nanoseconds / 1_000_000_000).map_err(|_| invalid_duration(name))?;
     let nanos = (total_nanoseconds % 1_000_000_000) as u32;
     Ok(Duration::new(seconds, nanos))
 }
@@ -182,23 +182,43 @@ fn parse_duration_component(input: &str, position: &mut usize) -> Result<Option<
     while *position < bytes.len() && bytes[*position].is_ascii_whitespace() {
         *position += 1;
     }
-    if *position == bytes.len() { return Ok(None); }
+    if *position == bytes.len() {
+        return Ok(None);
+    }
     let number_start = *position;
-    while *position < bytes.len() && bytes[*position].is_ascii_digit() { *position += 1; }
-    if number_start == *position { return Err(()); }
-    let whole = input[number_start..*position].parse::<u128>().map_err(|_| ())?;
+    while *position < bytes.len() && bytes[*position].is_ascii_digit() {
+        *position += 1;
+    }
+    if number_start == *position {
+        return Err(());
+    }
+    let whole = input[number_start..*position]
+        .parse::<u128>()
+        .map_err(|_| ())?;
     let fraction = if *position < bytes.len() && bytes[*position] == b'.' {
         *position += 1;
         let start = *position;
-        while *position < bytes.len() && bytes[*position].is_ascii_digit() { *position += 1; }
-        if start == *position { return Err(()); }
+        while *position < bytes.len() && bytes[*position].is_ascii_digit() {
+            *position += 1;
+        }
+        if start == *position {
+            return Err(());
+        }
         Some(&input[start..*position])
-    } else { None };
+    } else {
+        None
+    };
     let unit_start = *position;
-    while *position < bytes.len() && bytes[*position].is_ascii_alphabetic() { *position += 1; }
-    if unit_start == *position { return Err(()); }
+    while *position < bytes.len() && bytes[*position].is_ascii_alphabetic() {
+        *position += 1;
+    }
+    if unit_start == *position {
+        return Err(());
+    }
     let scale = duration_unit_scale(&input[unit_start..*position]).ok_or(())?;
-    scale_duration_value(whole, fraction, scale).map(Some).ok_or(())
+    scale_duration_value(whole, fraction, scale)
+        .map(Some)
+        .ok_or(())
 }
 
 fn duration_unit_scale(unit: &str) -> Option<u128> {
@@ -222,7 +242,9 @@ fn scale_duration_value(whole: u128, fraction: Option<&str>, scale: u128) -> Opt
             let denominator = 10_u128.checked_pow(exponent)?;
             let numerator = digits.parse::<u128>().ok()?;
             let scaled = numerator.checked_mul(scale)?;
-            if scaled % denominator != 0 { return None; }
+            if scaled % denominator != 0 {
+                return None;
+            }
             scaled / denominator
         }
         None => 0,
