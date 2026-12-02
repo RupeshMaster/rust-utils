@@ -178,13 +178,29 @@ fn invalid_duration(name: &str) -> ConfigError {
 }
 
 fn parse_duration_component(input: &str, position: &mut usize) -> Result<Option<u128>, ()> {
-    let bytes = input.as_bytes();
+    skip_duration_whitespace(input.as_bytes(), position);
+    if *position == input.len() {
+        return Ok(None);
+    }
+
+    let (whole, fraction) = parse_duration_number(input, position)?;
+    let scale = parse_duration_unit(input, position)?;
+    scale_duration_value(whole, fraction, scale)
+        .map(Some)
+        .ok_or(())
+}
+
+fn skip_duration_whitespace(bytes: &[u8], position: &mut usize) {
     while *position < bytes.len() && bytes[*position].is_ascii_whitespace() {
         *position += 1;
     }
-    if *position == bytes.len() {
-        return Ok(None);
-    }
+}
+
+fn parse_duration_number<'a>(
+    input: &'a str,
+    position: &mut usize,
+) -> Result<(u128, Option<&'a str>), ()> {
+    let bytes = input.as_bytes();
     let number_start = *position;
     while *position < bytes.len() && bytes[*position].is_ascii_digit() {
         *position += 1;
@@ -195,19 +211,26 @@ fn parse_duration_component(input: &str, position: &mut usize) -> Result<Option<
     let whole = input[number_start..*position]
         .parse::<u128>()
         .map_err(|_| ())?;
+
     let fraction = if *position < bytes.len() && bytes[*position] == b'.' {
         *position += 1;
-        let start = *position;
+        let fraction_start = *position;
         while *position < bytes.len() && bytes[*position].is_ascii_digit() {
             *position += 1;
         }
-        if start == *position {
+        if fraction_start == *position {
             return Err(());
         }
-        Some(&input[start..*position])
+        Some(&input[fraction_start..*position])
     } else {
         None
     };
+
+    Ok((whole, fraction))
+}
+
+fn parse_duration_unit(input: &str, position: &mut usize) -> Result<u128, ()> {
+    let bytes = input.as_bytes();
     let unit_start = *position;
     while *position < bytes.len() && bytes[*position].is_ascii_alphabetic() {
         *position += 1;
@@ -215,10 +238,7 @@ fn parse_duration_component(input: &str, position: &mut usize) -> Result<Option<
     if unit_start == *position {
         return Err(());
     }
-    let scale = duration_unit_scale(&input[unit_start..*position]).ok_or(())?;
-    scale_duration_value(whole, fraction, scale)
-        .map(Some)
-        .ok_or(())
+    duration_unit_scale(&input[unit_start..*position]).ok_or(())
 }
 
 fn duration_unit_scale(unit: &str) -> Option<u128> {
