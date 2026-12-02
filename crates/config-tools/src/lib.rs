@@ -142,6 +142,15 @@ pub fn validate_existing_directory(name: &str, path: impl AsRef<Path>) -> Result
 /// case-sensitive units are ns, us, ms, s, m, h, and d. Decimal components
 /// are accepted only when they resolve to exact nanoseconds. Negative values,
 /// unknown units, and sub-nanosecond precision are rejected.
+///
+/// # Examples
+///
+/// ```
+/// use std::time::Duration;
+/// use rsutil_config::parse_duration;
+/// assert_eq!(parse_duration("TIMEOUT", "30s"), Ok(Duration::from_secs(30)));
+/// assert_eq!(parse_duration("TIMEOUT", "1h30m"), Ok(Duration::from_secs(5_400)));
+/// ```
 pub fn parse_duration(name: &str, value: &str) -> Result<Duration, ConfigError> {
     let invalid = || ConfigError::new(name, ConfigErrorKind::InvalidValue);
     let input = value.trim();

@@ -26,7 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let port = parse_port("SERVICE_PORT", "8443")?;
     let enabled = parse_bool("FEATURE_ENABLED", "yes")?;
     let timeout = parse_duration("REQUEST_TIMEOUT", "1m30s")?;
-    println!("{endpoint}:{port}, enabled={enabled}");
+    println!("{endpoint}:{port}, enabled={enabled}, timeout={timeout:?}");
     Ok(())
 }
 ~~~

@@ -257,6 +257,14 @@ impl std::error::Error for ParseBytesError {}
 /// Units are case-sensitive: decimal uses B/kB/MB/GB/TB/PB/EB and binary uses
 /// B/KiB/MiB/GiB/TiB/PiB/EiB. Fractions are accepted only when they represent
 /// an exact whole number of bytes.
+///
+/// # Examples
+///
+/// ```
+/// use rsutil_bytes::{ByteBase, parse_bytes};
+/// assert_eq!(parse_bytes("64 MiB", ByteBase::Binary), Ok(67_108_864));
+/// assert_eq!(parse_bytes("2 GB", ByteBase::Decimal), Ok(2_000_000_000));
+/// ```
 pub fn parse_bytes(input: &str, base: ByteBase) -> Result<u64, ParseBytesError> {
     let input = input.trim();
     if input.is_empty() {
