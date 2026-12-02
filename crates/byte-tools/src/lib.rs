@@ -266,77 +266,71 @@ impl std::error::Error for ParseBytesError {}
 /// assert_eq!(parse_bytes("2 GB", ByteBase::Decimal), Ok(2_000_000_000));
 /// ```
 pub fn parse_bytes(input: &str, base: ByteBase) -> Result<u64, ParseBytesError> {
+    let (number, unit) = split_byte_count(input)?;
+    let multiplier = byte_unit_multiplier(unit, base)?;
+    let (whole, fraction) = parse_byte_number(number)?;
+    let whole_bytes = whole.checked_mul(multiplier).ok_or(ParseBytesError::Overflow)?;
+    let fractional_bytes = fraction
+        .map(|digits| parse_byte_fraction(digits, multiplier))
+        .transpose()?
+        .unwrap_or(0);
+    let total = whole_bytes.checked_add(fractional_bytes).ok_or(ParseBytesError::Overflow)?;
+    u64::try_from(total).map_err(|_| ParseBytesError::Overflow)
+}
+
+fn split_byte_count(input: &str) -> Result<(&str, &str), ParseBytesError> {
     let input = input.trim();
-    if input.is_empty() {
-        return Err(ParseBytesError::Empty);
-    }
-    let split = input
-        .find(|c: char| !c.is_ascii_digit() && c != '.')
-        .unwrap_or(input.len());
-    let number = &input[..split];
-    let unit = input[split..].trim();
-    if number.is_empty() || unit.is_empty() {
-        return Err(ParseBytesError::InvalidNumber);
-    }
+    if input.is_empty() { return Err(ParseBytesError::Empty); }
+    let split = input.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(input.len());
+    let (number, unit) = (&input[..split], input[split..].trim());
+    if number.is_empty() || unit.is_empty() { return Err(ParseBytesError::InvalidNumber); }
+    Ok((number, unit))
+}
 
-    let multiplier = match (base, unit) {
-        (_, "B") => 1_u128,
-        (ByteBase::Decimal, "kB") => 1_000,
-        (ByteBase::Decimal, "MB") => 1_000_000,
-        (ByteBase::Decimal, "GB") => 1_000_000_000,
-        (ByteBase::Decimal, "TB") => 1_000_000_000_000,
-        (ByteBase::Decimal, "PB") => 1_000_000_000_000_000,
-        (ByteBase::Decimal, "EB") => 1_000_000_000_000_000_000,
-        (ByteBase::Binary, "KiB") => 1_024,
-        (ByteBase::Binary, "MiB") => 1_048_576,
-        (ByteBase::Binary, "GiB") => 1_073_741_824,
-        (ByteBase::Binary, "TiB") => 1_099_511_627_776,
-        (ByteBase::Binary, "PiB") => 1_125_899_906_842_624,
-        (ByteBase::Binary, "EiB") => 1_152_921_504_606_846_976,
-        (
-            _,
-            "kB" | "MB" | "GB" | "TB" | "PB" | "EB" | "KiB" | "MiB" | "GiB" | "TiB" | "PiB" | "EiB",
-        ) => return Err(ParseBytesError::UnitBaseMismatch),
-        _ => return Err(ParseBytesError::UnknownUnit),
-    };
+fn byte_unit_multiplier(unit: &str, base: ByteBase) -> Result<u128, ParseBytesError> {
+    const DECIMAL: &[(&str, u128)] = &[
+        ("B", 1), ("kB", 1_000), ("MB", 1_000_000), ("GB", 1_000_000_000),
+        ("TB", 1_000_000_000_000), ("PB", 1_000_000_000_000_000),
+        ("EB", 1_000_000_000_000_000_000),
+    ];
+    const BINARY: &[(&str, u128)] = &[
+        ("B", 1), ("KiB", 1_024), ("MiB", 1_048_576), ("GiB", 1_073_741_824),
+        ("TiB", 1_099_511_627_776), ("PiB", 1_125_899_906_842_624),
+        ("EiB", 1_152_921_504_606_846_976),
+    ];
+    let units = match base { ByteBase::Decimal => DECIMAL, ByteBase::Binary => BINARY };
+    if let Some((_, multiplier)) = units.iter().find(|(candidate, _)| *candidate == unit) {
+        return Ok(*multiplier);
+    }
+    let other = match base { ByteBase::Decimal => BINARY, ByteBase::Binary => DECIMAL };
+    if other.iter().any(|(candidate, _)| *candidate == unit) {
+        Err(ParseBytesError::UnitBaseMismatch)
+    } else {
+        Err(ParseBytesError::UnknownUnit)
+    }
+}
 
+fn parse_byte_number(number: &str) -> Result<(u128, Option<&str>), ParseBytesError> {
     let (whole, fraction) = match number.split_once('.') {
-        Some((w, f))
-            if !w.is_empty()
-                && !f.is_empty()
-                && w.bytes().all(|b| b.is_ascii_digit())
-                && f.bytes().all(|b| b.is_ascii_digit()) =>
-        {
-            (w, Some(f))
-        }
+        Some((whole, fraction))
+            if !whole.is_empty() && !fraction.is_empty()
+                && whole.bytes().all(|b| b.is_ascii_digit())
+                && fraction.bytes().all(|b| b.is_ascii_digit()) => (whole, Some(fraction)),
         Some(_) => return Err(ParseBytesError::InvalidNumber),
         None if number.bytes().all(|b| b.is_ascii_digit()) => (number, None),
         None => return Err(ParseBytesError::InvalidNumber),
     };
-    let whole = whole
-        .parse::<u128>()
-        .map_err(|_| ParseBytesError::Overflow)?;
-    let mut bytes = whole
-        .checked_mul(multiplier)
-        .ok_or(ParseBytesError::Overflow)?;
-    if let Some(fraction) = fraction {
-        let denominator = 10_u128
-            .checked_pow(u32::try_from(fraction.len()).map_err(|_| ParseBytesError::Overflow)?)
-            .ok_or(ParseBytesError::Overflow)?;
-        let numerator = fraction
-            .parse::<u128>()
-            .map_err(|_| ParseBytesError::Overflow)?;
-        let scaled = numerator
-            .checked_mul(multiplier)
-            .ok_or(ParseBytesError::Overflow)?;
-        if scaled % denominator != 0 {
-            return Err(ParseBytesError::FractionalByte);
-        }
-        bytes = bytes
-            .checked_add(scaled / denominator)
-            .ok_or(ParseBytesError::Overflow)?;
-    }
-    u64::try_from(bytes).map_err(|_| ParseBytesError::Overflow)
+    let whole = whole.parse::<u128>().map_err(|_| ParseBytesError::Overflow)?;
+    Ok((whole, fraction))
+}
+
+fn parse_byte_fraction(digits: &str, multiplier: u128) -> Result<u128, ParseBytesError> {
+    let exponent = u32::try_from(digits.len()).map_err(|_| ParseBytesError::Overflow)?;
+    let denominator = 10_u128.checked_pow(exponent).ok_or(ParseBytesError::Overflow)?;
+    let numerator = digits.parse::<u128>().map_err(|_| ParseBytesError::Overflow)?;
+    let scaled = numerator.checked_mul(multiplier).ok_or(ParseBytesError::Overflow)?;
+    if scaled % denominator != 0 { return Err(ParseBytesError::FractionalByte); }
+    Ok(scaled / denominator)
 }
 
 #[cfg(test)]
