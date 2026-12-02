@@ -6,6 +6,9 @@ Notable workspace and crate changes are documented here. Each crate is independe
 
 ### Added
 
+- Add exact SI/IEC byte-count parsing to rsutil-bytes, with fractional-byte validation and explicit unit/overflow errors.
+- Add compound human-readable duration parsing to rsutil-config, with exact nanosecond precision and no additional dependencies.
+
 - Complete crate-level README documentation for all eleven packages: purpose, installation, public API, examples, errors, recovery, and limitations.
 - A manual release matrix connecting full/selected dispatch inputs to concrete package, version, and tag targets.
 - Independent publication jobs with per-crate outcomes and non-cancelling matrix behavior.

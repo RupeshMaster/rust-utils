@@ -221,9 +221,159 @@ pub fn format_bytes(bytes: u64, base: ByteBase) -> String {
     }
 }
 
+/// Errors returned when parsing a human-readable byte count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParseBytesError {
+    /// Input is empty.
+    Empty,
+    /// Numeric input is malformed or negative.
+    InvalidNumber,
+    /// Unit is not recognized.
+    UnknownUnit,
+    /// Unit belongs to the other unit system.
+    UnitBaseMismatch,
+    /// Value is not a whole number of bytes.
+    FractionalByte,
+    /// Value exceeds u64.
+    Overflow,
+}
+
+impl fmt::Display for ParseBytesError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Empty => "byte count is empty",
+            Self::InvalidNumber => "byte count has an invalid number",
+            Self::UnknownUnit => "byte count has an unknown unit",
+            Self::UnitBaseMismatch => "byte unit does not match the selected base",
+            Self::FractionalByte => "byte count is not a whole number of bytes",
+            Self::Overflow => "byte count exceeds u64",
+        })
+    }
+}
+impl std::error::Error for ParseBytesError {}
+
+/// Parse a byte count using the selected SI (decimal) or IEC (binary) units.
+///
+/// Units are case-sensitive: decimal uses B/kB/MB/GB/TB/PB/EB and binary uses
+/// B/KiB/MiB/GiB/TiB/PiB/EiB. Fractions are accepted only when they represent
+/// an exact whole number of bytes.
+///
+/// # Examples
+///
+/// ```
+/// use rsutil_bytes::{ByteBase, parse_bytes};
+/// assert_eq!(parse_bytes("64 MiB", ByteBase::Binary), Ok(67_108_864));
+/// assert_eq!(parse_bytes("2 GB", ByteBase::Decimal), Ok(2_000_000_000));
+/// ```
+pub fn parse_bytes(input: &str, base: ByteBase) -> Result<u64, ParseBytesError> {
+    let (number, unit) = split_byte_count(input)?;
+    let multiplier = byte_unit_multiplier(unit, base)?;
+    let (whole, fraction) = parse_byte_number(number)?;
+    let whole_bytes = whole
+        .checked_mul(multiplier)
+        .ok_or(ParseBytesError::Overflow)?;
+    let fractional_bytes = fraction
+        .map(|digits| parse_byte_fraction(digits, multiplier))
+        .transpose()?
+        .unwrap_or(0);
+    let total = whole_bytes
+        .checked_add(fractional_bytes)
+        .ok_or(ParseBytesError::Overflow)?;
+    u64::try_from(total).map_err(|_| ParseBytesError::Overflow)
+}
+
+fn split_byte_count(input: &str) -> Result<(&str, &str), ParseBytesError> {
+    let input = input.trim();
+    if input.is_empty() {
+        return Err(ParseBytesError::Empty);
+    }
+    let split = input
+        .find(|c: char| !c.is_ascii_digit() && c != '.')
+        .unwrap_or(input.len());
+    let (number, unit) = (&input[..split], input[split..].trim());
+    if number.is_empty() || unit.is_empty() {
+        return Err(ParseBytesError::InvalidNumber);
+    }
+    Ok((number, unit))
+}
+
+fn byte_unit_multiplier(unit: &str, base: ByteBase) -> Result<u128, ParseBytesError> {
+    const DECIMAL: &[(&str, u128)] = &[
+        ("B", 1),
+        ("kB", 1_000),
+        ("MB", 1_000_000),
+        ("GB", 1_000_000_000),
+        ("TB", 1_000_000_000_000),
+        ("PB", 1_000_000_000_000_000),
+        ("EB", 1_000_000_000_000_000_000),
+    ];
+    const BINARY: &[(&str, u128)] = &[
+        ("B", 1),
+        ("KiB", 1_024),
+        ("MiB", 1_048_576),
+        ("GiB", 1_073_741_824),
+        ("TiB", 1_099_511_627_776),
+        ("PiB", 1_125_899_906_842_624),
+        ("EiB", 1_152_921_504_606_846_976),
+    ];
+    let units = match base {
+        ByteBase::Decimal => DECIMAL,
+        ByteBase::Binary => BINARY,
+    };
+    if let Some((_, multiplier)) = units.iter().find(|(candidate, _)| *candidate == unit) {
+        return Ok(*multiplier);
+    }
+    let other = match base {
+        ByteBase::Decimal => BINARY,
+        ByteBase::Binary => DECIMAL,
+    };
+    if other.iter().any(|(candidate, _)| *candidate == unit) {
+        Err(ParseBytesError::UnitBaseMismatch)
+    } else {
+        Err(ParseBytesError::UnknownUnit)
+    }
+}
+
+fn parse_byte_number(number: &str) -> Result<(u128, Option<&str>), ParseBytesError> {
+    let (whole, fraction) = match number.split_once('.') {
+        Some((whole, fraction))
+            if !whole.is_empty()
+                && !fraction.is_empty()
+                && whole.bytes().all(|b| b.is_ascii_digit())
+                && fraction.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            (whole, Some(fraction))
+        }
+        Some(_) => return Err(ParseBytesError::InvalidNumber),
+        None if number.bytes().all(|b| b.is_ascii_digit()) => (number, None),
+        None => return Err(ParseBytesError::InvalidNumber),
+    };
+    let whole = whole
+        .parse::<u128>()
+        .map_err(|_| ParseBytesError::Overflow)?;
+    Ok((whole, fraction))
+}
+
+fn parse_byte_fraction(digits: &str, multiplier: u128) -> Result<u128, ParseBytesError> {
+    let exponent = u32::try_from(digits.len()).map_err(|_| ParseBytesError::Overflow)?;
+    let denominator = 10_u128
+        .checked_pow(exponent)
+        .ok_or(ParseBytesError::Overflow)?;
+    let numerator = digits
+        .parse::<u128>()
+        .map_err(|_| ParseBytesError::Overflow)?;
+    let scaled = numerator
+        .checked_mul(multiplier)
+        .ok_or(ParseBytesError::Overflow)?;
+    if scaled % denominator != 0 {
+        return Err(ParseBytesError::FractionalByte);
+    }
+    Ok(scaled / denominator)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ByteBase, ByteReader, ReadError, format_bytes};
+    use super::{ByteBase, ByteReader, ParseBytesError, ReadError, format_bytes, parse_bytes};
 
     #[test]
     fn reads_little_and_big_endian_values() {
@@ -270,6 +420,42 @@ mod tests {
             })
         );
         assert_eq!(reader.position(), 0);
+    }
+
+    #[test]
+    fn parses_byte_counts_and_fractional_units_exactly() {
+        assert_eq!(parse_bytes("64 MiB", ByteBase::Binary), Ok(67_108_864));
+        assert_eq!(parse_bytes("2 GB", ByteBase::Decimal), Ok(2_000_000_000));
+        assert_eq!(parse_bytes("1.5 KiB", ByteBase::Binary), Ok(1_536));
+        assert_eq!(parse_bytes("0.001 kB", ByteBase::Decimal), Ok(1));
+    }
+
+    #[test]
+    fn rejects_malformed_mismatched_fractional_and_overflowing_values() {
+        assert_eq!(
+            parse_bytes("", ByteBase::Binary),
+            Err(ParseBytesError::Empty)
+        );
+        assert_eq!(
+            parse_bytes("1 XB", ByteBase::Decimal),
+            Err(ParseBytesError::UnknownUnit)
+        );
+        assert_eq!(
+            parse_bytes("1 MiB", ByteBase::Decimal),
+            Err(ParseBytesError::UnitBaseMismatch)
+        );
+        assert_eq!(
+            parse_bytes("0.1 B", ByteBase::Decimal),
+            Err(ParseBytesError::FractionalByte)
+        );
+        assert_eq!(
+            parse_bytes("-1 B", ByteBase::Decimal),
+            Err(ParseBytesError::InvalidNumber)
+        );
+        assert_eq!(
+            parse_bytes("18446744073709551616 B", ByteBase::Decimal),
+            Err(ParseBytesError::Overflow)
+        );
     }
 
     #[test]
