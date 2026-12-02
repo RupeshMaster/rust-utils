@@ -153,17 +153,22 @@ pub fn validate_existing_directory(name: &str, path: impl AsRef<Path>) -> Result
 /// ```
 pub fn parse_duration(name: &str, value: &str) -> Result<Duration, ConfigError> {
     let mut position = 0;
+    let mut components = 0_u32;
     let mut total_nanoseconds = 0_u128;
-    while let Some(component) = parse_duration_component(value, &mut position) {
+    loop {
+        let component = parse_duration_component(value, &mut position)
+            .map_err(|()| invalid_duration(name))?;
+        let Some(component) = component else { break };
+        components += 1;
         total_nanoseconds = total_nanoseconds
             .checked_add(component)
             .ok_or_else(|| invalid_duration(name))?;
     }
-    if position == 0 || !value[position..].trim().is_empty() {
+    if components == 0 {
         return Err(invalid_duration(name));
     }
-    let seconds =
-        u64::try_from(total_nanoseconds / 1_000_000_000).map_err(|_| invalid_duration(name))?;
+    let seconds = u64::try_from(total_nanoseconds / 1_000_000_000)
+        .map_err(|_| invalid_duration(name))?;
     let nanos = (total_nanoseconds % 1_000_000_000) as u32;
     Ok(Duration::new(seconds, nanos))
 }
@@ -172,47 +177,28 @@ fn invalid_duration(name: &str) -> ConfigError {
     ConfigError::new(name, ConfigErrorKind::InvalidValue)
 }
 
-fn parse_duration_component(input: &str, position: &mut usize) -> Option<u128> {
+fn parse_duration_component(input: &str, position: &mut usize) -> Result<Option<u128>, ()> {
     let bytes = input.as_bytes();
     while *position < bytes.len() && bytes[*position].is_ascii_whitespace() {
         *position += 1;
     }
-    if *position == bytes.len() {
-        return None;
-    }
-
+    if *position == bytes.len() { return Ok(None); }
     let number_start = *position;
-    while *position < bytes.len() && bytes[*position].is_ascii_digit() {
-        *position += 1;
-    }
-    if number_start == *position {
-        return None;
-    }
-    let whole = input[number_start..*position].parse::<u128>().ok()?;
-
+    while *position < bytes.len() && bytes[*position].is_ascii_digit() { *position += 1; }
+    if number_start == *position { return Err(()); }
+    let whole = input[number_start..*position].parse::<u128>().map_err(|_| ())?;
     let fraction = if *position < bytes.len() && bytes[*position] == b'.' {
         *position += 1;
         let start = *position;
-        while *position < bytes.len() && bytes[*position].is_ascii_digit() {
-            *position += 1;
-        }
-        if start == *position {
-            return None;
-        }
+        while *position < bytes.len() && bytes[*position].is_ascii_digit() { *position += 1; }
+        if start == *position { return Err(()); }
         Some(&input[start..*position])
-    } else {
-        None
-    };
-
+    } else { None };
     let unit_start = *position;
-    while *position < bytes.len() && bytes[*position].is_ascii_alphabetic() {
-        *position += 1;
-    }
-    if unit_start == *position {
-        return None;
-    }
-    let scale = duration_unit_scale(&input[unit_start..*position])?;
-    scale_duration_value(whole, fraction, scale)
+    while *position < bytes.len() && bytes[*position].is_ascii_alphabetic() { *position += 1; }
+    if unit_start == *position { return Err(()); }
+    let scale = duration_unit_scale(&input[unit_start..*position]).ok_or(())?;
+    scale_duration_value(whole, fraction, scale).map(Some).ok_or(())
 }
 
 fn duration_unit_scale(unit: &str) -> Option<u128> {
@@ -230,19 +216,17 @@ fn duration_unit_scale(unit: &str) -> Option<u128> {
 
 fn scale_duration_value(whole: u128, fraction: Option<&str>, scale: u128) -> Option<u128> {
     let base = whole.checked_mul(scale)?;
-    let fractional = fraction
-        .map(|digits| {
+    let fractional = match fraction {
+        Some(digits) => {
             let exponent = u32::try_from(digits.len()).ok()?;
             let denominator = 10_u128.checked_pow(exponent)?;
             let numerator = digits.parse::<u128>().ok()?;
             let scaled = numerator.checked_mul(scale)?;
-            if scaled % denominator != 0 {
-                return None;
-            }
-            Some(scaled / denominator)
-        })
-        .transpose()??
-        .unwrap_or(0);
+            if scaled % denominator != 0 { return None; }
+            scaled / denominator
+        }
+        None => 0,
+    };
     base.checked_add(fractional)
 }
 
